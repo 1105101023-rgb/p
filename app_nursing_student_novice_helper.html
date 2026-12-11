@@ -1,0 +1,2838 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>護生＆新手 APP｜臨床實習與新進護理學習助手</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #e6f4f1 0%, #eef4fa 50%, #e4f0f5 100%);
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center sm:p-4 text-slate-800">
+
+  <!-- Mobile App Container -->
+  <div id="app-shell" class="w-full sm:max-w-[440px] h-screen sm:h-[850px] bg-slate-50 sm:rounded-[2.4rem] sm:shadow-2xl sm:border-[6px] sm:border-white flex flex-col overflow-hidden relative">
+
+    <!-- Top Header & Navigation (Only visible inside Student or Novice zone) -->
+    <header id="zone-header" class="hidden shrink-0 bg-white/95 backdrop-blur-md border-b border-slate-100 px-4 pt-3.5 pb-2.5 z-20">
+      <div class="flex items-center justify-between">
+        <button id="btn-back" onclick="handleBackAction()" class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          <span id="back-label">返回首頁</span>
+        </button>
+
+        <div id="zone-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-teal-50 text-teal-700 border border-teal-100">
+          <!-- Populated by JS -->
+        </div>
+
+        <button onclick="switchOtherZone()" class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition" title="快速切換另一專區">
+          切換入口
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Viewport -->
+    <main id="main-content" class="flex-1 overflow-y-auto px-4 pt-3 pb-24 space-y-4">
+      <!-- Dynamic View Content Injected Here -->
+    </main>
+
+    <!-- Toast / Message Banner (No alert() used) -->
+    <div id="toast-box" class="pointer-events-none fixed sm:absolute bottom-20 left-1/2 -translate-x-1/2 z-50 transition-all duration-300 opacity-0 translate-y-2">
+      <div id="toast-text" class="bg-slate-800/95 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+    </div>
+
+    <!-- Bottom Tab Navigation (5-slot icon-only bar matching screenshot, only visible inside Student or Novice zone) -->
+    <nav id="zone-bottom-nav" class="hidden shrink-0 bg-white/95 backdrop-blur-md border-t border-slate-100 px-3 py-2 grid grid-cols-5 gap-1 z-20">
+      <!-- 1. 重選入口 (Return directly to Dual-Entry Landing Screen) -->
+      <button onclick="returnToLanding()" data-nav="landing" title="重選入口（雙入口首頁）" class="nav-btn flex items-center justify-center py-2 rounded-2xl text-slate-500 hover:text-slate-800 transition">
+        <i data-lucide="home" class="w-5 h-5"></i>
+      </button>
+
+      <!-- 2. 專區總覽 (Current Zone Dashboard; Double-tap to switch zone like IG) -->
+      <button onclick="handleBottomNavTap('dashboard')" data-nav="dashboard" title="專區總覽（連點兩下切換護生/新手模式）" class="nav-btn flex items-center justify-center py-2 rounded-2xl text-emerald-600 transition">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+      </button>
+
+      <!-- 3. AI 助手 (High-visibility rounded-square pill matching screenshot; Double-tap to switch zone) -->
+      <button onclick="handleBottomNavTap('ai')" data-nav="ai" title="AI 助手（連點兩下切換護生/新手模式）" class="nav-btn flex items-center justify-center py-1 transition">
+        <div id="ai-nav-pill" class="w-10 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="bot" class="w-5 h-5"></i>
+        </div>
+      </button>
+
+      <!-- 4. 知識闖關 (One-tap 20-question Quiz; Double-tap to switch zone) -->
+      <button onclick="handleBottomNavTap('quiz')" data-nav="quiz" title="護理王者試煉／知識闖關（連點兩下切換模式）" class="nav-btn flex items-center justify-center py-2 rounded-2xl text-slate-500 hover:text-slate-700 transition">
+        <i data-lucide="award" class="w-5 h-5"></i>
+      </button>
+
+      <!-- 5. 心情調適 (One-tap Mood Notes; Double-tap to switch zone) -->
+      <button onclick="handleBottomNavTap('mood')" data-nav="mood" title="心理調適＆心情筆記（連點兩下切換模式）" class="nav-btn flex items-center justify-center py-2 rounded-2xl text-slate-500 hover:text-slate-700 transition">
+        <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. APPLICATION STATE & LOCAL STORAGE PERSISTENCE
+    // =========================================================================
+    const state = {
+      screen: 'landing', // 'landing' | 'zone'
+      zone: 'student',   // 'student' (護生區) | 'novice' (新手區)
+      view: 'dashboard', // 'dashboard' | 'knowledge' | 'skills' | 'ai' | 'abbr' | 'quiz' | 'tools' | 'mood'
+      subDetail: null,
+      lastNavTapTarget: null,
+      lastNavTapTime: 0,
+      abbrSearch: '',
+      abbrCategory: 'ALL',
+      abbrAiLoading: false,
+      abbrAiResult: null, // { status: 'found' | 'typo' | 'invalid', query: '', item?: {...}, suggestion?: '', message?: '' }
+      customAbbrs: JSON.parse(localStorage.getItem('nursing_app_custom_abbrs_v1') || '[]'),
+      abbrTab: 'abbr',   // 'abbr' | 'disease'
+      diseaseSearch: '',
+      diseaseCategory: 'ALL',
+      diseaseAiLoading: false,
+      diseaseAiResult: null, // { status: 'found' | 'typo' | 'invalid', query: '', item?: {...}, suggestion?: '', message?: '' }
+      customDiseases: JSON.parse(localStorage.getItem('nursing_app_custom_diseases_v1') || '[]'),
+      // Quiz states
+      quizMode: 'mcq', // 'mcq' | 'matching'
+      quizActive: false,
+      quizFinished: false,
+      quizQuestions: [],
+      quizIndex: 0,
+      quizScore: 0,
+      quizSelected: null,
+      quizHistory: [],
+      usedStudentQuizIds: [],
+      usedNoviceQuizIds: [],
+      // Matching Game states (醫護術語中英配對連連看)
+      matchActive: false,
+      matchFinished: false,
+      matchRound: 1,
+      matchTotalRounds: 3,
+      matchPairs: [],
+      matchLeftItems: [],
+      matchRightItems: [],
+      matchSelectedLeft: null,
+      matchSelectedRight: null,
+      matchMatchedIds: [],
+      matchWrongPair: null,
+      matchScore: 0,
+      matchMistakes: 0,
+      usedMatchTerms: [],
+      // AI Chat states (Multi-turn conversation history)
+      aiMessagesStudent: [
+        {
+          role: 'ai',
+          text: '學弟妹你好！我是你的「AI 護理實習小幫手 🩺」（免金鑰雲端版）。不管是在背三讀五對、點滴滴數計算、無菌技術，還是實習前緊張想問問題，都可以直接打字或點下方快捷題問我喔！'
+        }
+      ],
+      aiMessagesNovice: [
+        {
+          role: 'ai',
+          text: '學妹／學弟辛苦了！歡迎來到「新手區 🌱 臨床學姊顧問」（免金鑰雲端版）。遇到急症處置、ISBAR 交班、高警訊藥物（如 KCl、Heparin）或異常檢驗值判讀，隨時問我，我陪你一起穩住臨床節奏！'
+        }
+      ],
+      aiLoading: false,
+      // Checklist & Clinical Notes (Persisted in localStorage)
+      checklist: JSON.parse(localStorage.getItem('nursing_app_checklist_v3') || 'null'),
+      notes: JSON.parse(localStorage.getItem('nursing_app_notes_v1') || 'null'),
+      noteSearch: '',
+      // Mood Notes for Student & Novice Zones (Persisted in localStorage)
+      studentMoodNotes: JSON.parse(localStorage.getItem('nursing_app_student_mood_v1') || 'null'),
+      noviceMoodNotes: JSON.parse(localStorage.getItem('nursing_app_novice_mood_v1') || 'null'),
+      selectedMoodTag: '有點緊張'
+    };
+
+    // Initialize Default Checklist (All unchecked by default so user can check off items freely; text unchanged)
+    function getDefaultChecklist() {
+      return [
+        { id: 'c1', cat: '服裝儀容', text: '實習服維持乾淨、無污漬、整潔平整（不一定要刻意燙線），並別上實習名牌', done: false },
+        { id: 'c2', cat: '服裝儀容', text: '禁止穿布鞋！一律穿著規定之「白色護士鞋 ＋ 白色襪子」（覆蓋腳踝、純白無花紋）', done: false },
+        { id: 'c3', cat: '服裝儀容', text: '長髮盤起使用髮網、指甲剪短無指甲油，不配戴手鍊與垂墜飾品', done: false },
+        { id: 'c4', cat: '隨身臨床工具', text: '隨身攜帶 3M 透氣紙膠 ＋ 迷你小膠台（方便單手快速撕取固定管路與點滴）', done: false },
+        { id: 'c5', cat: '隨身臨床工具', text: '三色原子筆（藍、紅、黑）＋自動鉛筆與橡皮擦', done: false },
+        { id: 'c6', cat: '隨身臨床工具', text: '口袋型臨床筆記本（記錄縮寫、病房常規與學姊提醒）', done: false },
+        { id: 'c7', cat: '隨身臨床工具', text: '具備秒針功能的手錶（測量脈搏與呼吸速率 1 分鐘必備）', done: false },
+        { id: 'c8', cat: '隨身臨床工具', text: '聽診器、醫療用筆燈、小剪刀與 75% 酒精棉片', done: false },
+        { id: 'c9', cat: '必備基本技能檢核', text: '熟練「內外科無菌洗手」與「酒精乾洗手」五時機（二前三後）', done: false },
+        { id: 'c10', cat: '必備基本技能檢核', text: '能獨立完成全套生命徵象（TPR + BP + SpO2）測量與異常值判讀', done: false },
+        { id: 'c11', cat: '必備基本技能檢核', text: '熟背給藥「三讀五對」與高警訊藥物雙重核對流程', done: false },
+        { id: 'c12', cat: '必備基本技能檢核', text: '學會計算靜脈點滴滴數（gtt/min）與觀察注射部位有無紅腫滲漏', done: false },
+        { id: 'c13', cat: '必備基本技能檢核', text: '掌握鼻胃管（NG）反抽確認位置、灌食前後沖管與防吸入性肺炎技巧', done: false },
+        { id: 'c14', cat: '必備基本技能檢核', text: '熟悉導尿管無菌置入原則與集尿袋低於膀胱高度之感染控制要點', done: false },
+        { id: 'c15', cat: '必備基本技能檢核', text: '能正確操作氧氣鼻導管／面罩流量設定與血氧飽合度監測', done: false },
+        { id: 'c16', cat: '必備基本技能檢核', text: '熟練無菌換藥技術（由內往外環狀消毒）與 SOAPIE 護理紀錄書寫', done: false }
+      ];
+    }
+
+    if (!state.checklist) {
+      state.checklist = getDefaultChecklist();
+    }
+
+    if (!state.notes) {
+      state.notes = [
+        { id: 'n1', title: '點滴快滴完的處理步驟', tag: '基護操作', content: '先關閉調節器避免空氣進入管路，確認醫囑是否有下一瓶點滴；若需拔除，備無菌棉球與紙膠，順向拔針並加壓止血 2～3 分鐘。', date: '實習範例' },
+        { id: 'n2', title: '給藥三讀五對口訣', tag: '給藥安全', content: '三讀：領藥時、給藥前、歸還藥杯前。五對：病人對、藥物對、劑量對、時間對、途徑對。', date: '實習範例' }
+      ];
+    }
+
+    if (!state.studentMoodNotes) {
+      state.studentMoodNotes = [
+        { id: 'sm1', date: '實習第 1 天', mood: '有點緊張', title: '第一次進病房量生命徵象', content: '剛開始幫病人量血壓時手有點抖，但記得老師說的「先深呼吸、跟病人自我介紹」，阿嬤還笑著鼓勵我加油！' }
+      ];
+    }
+
+    if (!state.noviceMoodNotes) {
+      state.noviceMoodNotes = [
+        { id: 'nm1', date: '入職第 1 週', mood: '努力適應中', title: '獨立接新病人的第一天', content: '雖然交班時有點卡詞，但學姊肯定我有把過敏史跟管路尺寸交清楚。每天進步一點點就夠了！' }
+      ];
+    }
+
+    // =========================================================================
+    // 2. CLINICAL KNOWLEDGE & SKILL DATABASES (100% PRESERVED)
+    // =========================================================================
+    const STUDENT_KNOWLEDGE = {
+      '基護': [
+        { title: '1. 生命徵象測量標準與誤差原因', points: ['血壓計壓脈帶寬度應為上臂圍 40%、長度 80%，過窄會假性偏高、過寬假性偏低。', '測量前需靜坐休息 5～15 分鐘，手臂與心臟同高；剛喝熱飲或抽菸需間隔 30 分鐘。', '脈搏規則測 30 秒乘 2；心律不整、服用毛地黃（Digoxin）或嬰幼兒需測滿 1 分鐘（心尖脈）。'] },
+        { title: '2. 給藥安全「三讀五對」與途徑限制', points: ['三讀：從藥櫃取出時、倒出／抽藥時、放回藥櫃／丟棄空瓶前。', '五對：病人對、藥物對、劑量對、時間對、途徑對（外加紀錄對與過敏史確認）。', '舌下含片（NTG）不可吞服或配水；腸衣錠與緩釋劑型（SR/XR）不可磨粉管灌。'] },
+        { title: '3. 體液電解質與輸出入量（I/O）', points: ['成人正常尿量應 ≥ 30 mL/hr（或 ≥ 0.5 mL/kg/hr），少尿（Oliguria）定義為 < 400 mL/day。', '高血鉀（> 5.0 mEq/L）心電圖可見高尖 T 波、QRS 變寬；低血鉀（< 3.5 mEq/L）可見 U 波與腸蠕動變慢。', '等張溶液（0.9% N/S、L/R）用於補充細胞外液；D5W 體內代謝後呈低張。'] },
+        { title: '4. 壓傷（Pressure Injury）預防與分期', points: ['每 2 小時協助翻身一次，側臥採 30 度傾斜避免大轉子受壓；床頭抬高盡量 ≤ 30 度減少剪力。', '第一期：皮膚完整但出現指壓不褪色紅斑；第二期：部分皮層缺損（水泡或淺層潰瘍）；第三期：全皮層缺損可見皮下脂肪；第四期：深及肌肉、肌腱或骨骼。'] },
+        { title: '5. 發燒四期護理照護重點', points: ['前驅期：疲倦酸痛；寒顫期（體溫上升）：血管收縮發抖，應給予保暖、喝溫開水，不可冰敷或酒精拭浴。', '高熱期（高原期）：皮膚潮紅發熱，減少被蓋、調降室溫、溫水拭浴並補充水分；退熱期：大量出汗，勤換乾爽衣物防著涼與脫水。'] },
+        { title: '6. 管路安全與約束護理原則', points: ['高危險管路（氣管內管、胸管、中心靜脈導管）需妥善固定並於交班確認外露刻度。', '身體約束需有醫師醫囑且向家屬解釋簽署同意書，每 2 小時鬆開約束 10～15 分鐘並評估末梢循環與皮膚。'] },
+        { title: '7. 檢體收集與保存黃金時間', points: ['尿液常規培養（Urine Culture）取中段尿，室溫下超過 30 分鐘未送檢需置於 4°C 冰箱保存（最多 24 小時）。', '血液培養（Blood Culture）需嚴格無菌消毒皮膚（待優碘或酒精完全乾燥），先抽需氧瓶再抽厭氧瓶。'] },
+        { title: '8. 熱敷與冷敷之適應症與禁忌', points: ['冷敷（24～48 小時內急性扭傷、出血）：使血管收縮減輕腫痛；每次不超過 15～20 分鐘，防凍傷與續發性血管擴張。', '熱敷（慢性發炎、肌肉痙攣）：促進局部循環；禁止用於急性發炎、出血傾向、惡性腫瘤與感覺神經受損處。'] },
+        { title: '9. 疼痛評估（PQRST）與給藥追蹤', points: ['P（誘發/緩解因子）、Q（性質）、R（部位/輻射）、S（嚴重度 0～10 分）、T（時間/頻率）。', '給予止痛藥後需於規定時間再評估（口服約 30～60 分鐘、靜脈注射約 15～30 分鐘）並記錄分數變化。'] },
+        { title: '10. SOAPIE 護理紀錄書寫規範', points: ['S（主觀資料：病人主訴加引號）、O（客觀資料：生命徵象與檢查數據）、A（護理問題評估）、P（護理計畫）、I（執行措施）、E（評值結果）。', '紀錄錯誤時劃單線或雙線刪除並簽名蓋章，嚴禁使用立可白塗改或事後竄改時間。'] },
+        { title: '11. 灌腸操作規範與溶液選擇', points: ['大量清潔灌腸（如 0.9% N/S 500～1000 mL）：灌腸筒液面距肛門口 45～60 公分（18～24 吋），溶液溫度 37.7～40.5°C。', '採左側臥（Sims 氏臥姿），肛管插入深度約 7.5～10 公分（3～4 吋）；若病人主訴腹痛痙攣，先調慢速度或暫停並深呼吸。'] },
+        { title: '12. 特殊口腔護理與意識不清照護', points: ['意識不清、張口呼吸或 NPO 病人每 2～4 小時執行特殊口腔護理，採側臥或頭側向一邊防嗆咳吸入。', '可用 0.9% N/S、稀釋優碘或專用漱口水清潔，禁使用檸檬甘油棉棒（易刺激黏膜乾燥）；嘴唇乾裂可塗抹凡士林。'] },
+        { title: '13. 臨終與遺體護理（Postmortem Care）', points: ['醫師宣告死亡並開立死亡證明書後，移除身上非必要管路（若有法律案件或意外死亡則需保留所有管路與衣物供法醫相驗）。', '將遺體平躺、頭墊小枕頭防臉部瘀血變色，閉合雙眼與下頷，清潔身體並換上乾淨衣物，核對腳牌與遺體袋標籤。'] },
+        { title: '14. 身體力學與安全搬運移位原則', points: ['搬運重物時雙腳分開與肩同寬擴大支撐底面積，彎曲膝蓋與髖關節、保持背部挺直，讓重物盡量靠近身體重心。', '優先使用推拉滑動代替直接抬舉；協助偏癱病人下床轉位時，輪椅應置於病人「健側」呈 45 度角並鎖緊煞車。'] },
+        { title: '15. 輸血前雙重核對與輸血反應監測', points: ['輸血前由兩位護理人員核對血袋血型、血袋號碼、有效日期、病人姓名病歷號，並於離開血庫後 30 分鐘內開始輸注（4 小時內輸畢）。', '前 15 分鐘滴速控制在 20～40 gtt/min（約 2 mL/min）並密切觀察生命徵象；若出現寒顫、發燒、腰痛或呼吸困難，立即停止輸血、換新管路改滴 0.9% N/S 並通知醫師。'] }
+      ],
+      '內外': [
+        { title: '1. 急性心肌梗塞（AMI）黃金處置 MONA', points: ['Morphine（止痛減焦慮與前負荷）、Oxygen（SpO2 < 90% 給氧）、Nitroglycerin（擴張冠狀動脈，收縮壓 < 90 mmHg 禁用）、Aspirin（嚼碎抗血小板）。', '12 導程心電圖應於到院 10 分鐘內完成，ST 段上升（STEMI）需爭取 90 分鐘內執行心導管（PCI）。'] },
+        { title: '2. 慢性阻塞性肺病（COPD）給氧原則', points: ['採低流量給氧（1～2 L/min，FiO2 24～28%），維持 SpO2 在 88～92%，避免高濃度氧氣抑制低血氧呼吸驅動力導致 CO2 滯留。', '教導噘嘴式呼吸（吸氣 2 秒、噘嘴吐氣 4 秒）與腹式呼吸，預防小氣道塌陷。'] },
+        { title: '3. 胸腔水下引流瓶（Chest Tube）照護', points: ['水封瓶需永遠低於病人胸部 45～60 公分，保持直立防倒流；水封管液面隨呼吸上下波動（Tidaling）為正常通暢現象。', '若水封瓶出現連續大量冒泡代表氣胸漏氣；若引流量 > 100 mL/hr 且呈鮮紅色需立即通知醫師。'] },
+        { title: '4. 顱內壓升高（IICP）徵象與護理', points: ['庫欣氏三聯徵（Cushing’s Triad）：收縮壓上升（脈搏壓變寬）、心跳變慢、呼吸不規則（晚期徵象）。', '床頭抬高 30 度保持頭頸部正中促進靜脈回流；避免用力解便、劇烈咳嗽與一次抽痰超過 15 秒。'] },
+        { title: '5. 糖尿病酮酸中毒（DKA）與低血糖處理', points: ['DKA 三大特徵：高血糖（> 250 mg/dL）、代謝性酸中毒（Kussmaul 呼吸、呼氣有水果味）、酮體陽性；優先大量補充 0.9% N/S 再給予 Regular Insulin。', '低血糖（< 70 mg/dL）：意識清醒採「15 法則」給予 15g 速效糖（如 120～150 mL 果汁），15 分鐘後重測血糖。'] },
+        { title: '6. 上消化道出血（UGI Bleeding）評估', points: ['常見嘔吐咖啡色液或鮮血、解黑便（Melena）；優先建立兩條大口徑靜脈留置針（16G～18G）補充晶體溶液與輸血。', '留意休克早期徵象（心搏過速、脈搏壓變窄、皮膚濕冷），並監測血紅素（Hb）與 BUN/Cr 比值。'] },
+        { title: '7. 肝硬化腹水與肝性腦病變護理', points: ['限制鈉攝取（每日 < 2 g）與水分；服用利尿劑（Spironolactone + Furosemide）需每日測量體重與腹圍。', '預防肝性腦病變（氨 Ammonia 升高）：觀察撲翼樣震顫（Asterixis），遵醫囑給予 Lactulose 促進排便降低腸道氨吸收。'] },
+        { title: '8. 急性腎損傷與血液透析動靜脈瘻管照護', points: ['動靜脈瘻管（AV Fistula）患肢「禁止量血壓、禁止抽血、禁止打點滴、禁止提重物」。', '每日觸摸震顫感（Thrill）與聽診咻咻聲（Bruit），教導握手球運動促進血管成熟。'] },
+        { title: '9. 髖關節置換術後防脫位姿勢', points: ['術後雙腿間夾外展枕維持外展姿勢；避免髖關節屈曲超過 90 度、避免內收（翹二郎腿）與內旋。', '如廁需使用加高馬桶坐墊，坐下時先將患肢向前伸直再緩慢坐下。'] },
+        { title: '10. 肺栓塞（PE）與深層靜脈栓塞（DVT）預防', points: ['霍曼氏徵象（Homan’s Sign）陽性（足背屈時小腿肚疼痛）提示 DVT，禁止按摩患肢以防血栓脫落造成肺栓塞。', '肺栓塞典型表現為突發性呼吸困難、胸痛、咳血與低血氧，需立即給予高濃度氧氣並通知醫師。'] },
+        { title: '11. 急性胰臟炎（Acute Pancreatitis）急性期照護', points: ['首要原則為嚴格禁食（NPO）並置放鼻胃管減壓，減少胃酸刺激胰泌素與膽囊收縮素分泌。', '採半坐臥或前傾屈膝臥位減輕疼痛；優先使用 Meperidine 或 Fentanyl 止痛（避免使用 Morphine 以防引起 Oddi 氏括約肌痙攣），並監測血鈣（Trousseau/Chvostek 徵象）。'] },
+        { title: '12. 癌症化學治療骨髓抑制（Nadir 期）防護', points: ['化療後 7～14 天常進入血球最低點（Nadir），當絕對嗜中性白血球（ANC）< 500/mm³ 時需採「保護性隔離（反向隔離）」。', '禁止生食（生菜、生魚片、未削皮水果）與擺放鮮花盆栽；使用軟毛牙刷防出血，體溫 ≥ 38°C 需立即抽血培養並給予廣效抗生素。'] },
+        { title: '13. 燒傷面積九法則與 Parkland 輸液公式', points: ['成人九法則（Rule of Nines）：頭頸 9%、單上肢 9%、前軀幹 18%、後軀幹 18%、單下肢 18%、會陰 1%。', 'Parkland 公式：前 24 小時輸液總量 = 4 mL × 體重(kg) × 燒傷面積(%)，前 8 小時給予總量的一半（自燒傷時間算起），後 16 小時給予另一半（選用乳酸林格氏液 L/R）。'] },
+        { title: '14. 甲狀腺切除術後三大致命併發症監測', points: ['出血與氣道阻塞（術後 24 小時內）：床旁必備氣切包與抽吸設備，觀察頸部敷料後方有無滲血與呼吸喘鳴。', '喉返神經損傷（聲音沙啞）與副甲狀腺誤切導致低血鈣（手足抽搐、口周麻木），床旁備妥 10% Calcium Gluconate 急救。'] },
+        { title: '15. 經尿道前列腺切除術（TURP）連續膀胱沖洗', points: ['使用三腔導尿管以生理食鹽水進行連續膀胱沖洗（CBI），維持引流液呈「淡粉紅色」；若變深紅或有血塊，應加快沖洗速度防導尿管阻塞。', '監測輸入與輸出總量差異，並警惕「TUR 症候群」（低血鈉、水中毒造成意識混亂、高血壓與心搏過緩）。'] }
+      ],
+      '產兒': [
+        { title: '1. 產後大出血（PPH）4T 原因與子宮按摩', points: ['4T 原因：Tone（子宮收縮乏力，最常見）、Trauma（產道裂傷）、Tissue（胎盤殘留）、Thrombin（凝血異常）。', '發現子宮底軟且高於臍部或偏右時，先協助排空膀胱，一手固定恥骨聯合上方、另一手環狀按摩子宮底至變硬。'] },
+        { title: '2. 子癇前症（Preeclampsia）硫酸鎂給藥監測', points: ['典型三徵象：妊娠 20 週後高血壓（≥ 140/90 mmHg）、蛋白尿、水腫。', '靜脈輸注 MgSO4 預防抽搐時，每次給藥前需確認「BURP」：呼吸 ≥ 12 次/分、尿量 ≥ 30 mL/hr、深部肌腱反射（DTR）存在；床旁備妥解毒劑 10% Calcium Gluconate。'] },
+        { title: '3. 胎心音減速類型與臨床意義（VEAL CHOP）', points: ['早期減速（Early）：胎頭受壓，波谷與宮縮高峰同時發生，屬正常生理現象。', '變異性減速（Variable）：臍帶受壓，需立即協助產婦左側臥、給氧與通知醫師。', '晚期減速（Late）：胎盤功能不良導致胎兒缺氧，波谷晚於宮縮高峰，屬危急徵象需立即處置。'] },
+        { title: '4. 惡露（Lochia）變化與產後會陰照護', points: ['紅惡露（Rubra，產後 1～3 天鮮紅色）→ 漿惡露（Serosa，4～10 天粉紅褐色）→ 白惡露（Alba，10 天後乳白色）。', '產後 24 小時內會陰水腫採冰敷（每次 15 分鐘）；24 小時後改溫水坐浴促進血液循環與傷口癒合。'] },
+        { title: '5. 新生兒阿普伽評分（Apgar Score）', points: ['出生後第 1 分鐘（評估子宮外適應）與第 5 分鐘（評估復甦效果與預後）各評一次。', '五大項目：心跳（Pulse）、呼吸（Respiration）、肌肉張力（Activity）、反射（Grimace）、膚色（Appearance），總分 7～10 分為正常。'] },
+        { title: '6. 新生兒生理性與病理性黃疸鑑別', points: ['生理性黃疸：出生後 2～3 天出現、第 4～5 天達高峰、總膽紅素 < 12 mg/dL；照光治療時需遮蓋雙眼與生殖器，並增加水分攝取。', '病理性黃疸：出生 24 小時內即出現、總膽紅素上升速度 > 5 mg/dL/day 或直接型膽紅素 > 2 mg/dL，需警惕核黃疸。'] },
+        { title: '7. 兒童發燒熱性痙攣（Febrile Seizure）處置', points: ['保持呼吸道通暢，將病童側臥防嘔吐物吸入，鬆開過緊衣物並保護頭部防撞傷。', '絕對不可強行撬開牙關或塞入壓舌板／手指，痙攣超過 5 分鐘需遵醫囑給予靜脈或直腸抗痙攣藥物。'] },
+        { title: '8. 川崎氏症（Kawasaki Disease）急性期照護', points: ['持續高燒 ≥ 5 天、草莓舌、雙側結膜炎、頸部淋巴結腫大、手腳硬腫脫皮；最嚴重併發症為冠狀動脈瘤。', '急性期給予高劑量靜脈免疫球蛋白（IVIG）與 Aspirin；施打 IVIG 後需延後 11 個月再接種活性減毒疫苗（如 MMR、水痘）。'] },
+        { title: '9. 腸病毒重症前兆四大警訊', points: ['嗜睡、意識不清、活力不佳、手腳無力。', '肌躍型抽搐（無故驚嚇或突然間全身肌肉收縮）。', '持續嘔吐。', '呼吸急促或心跳加快（未發燒時安靜狀態下心跳異常偏快）。'] },
+        { title: '10. 嬰幼兒給藥與疫苗接種部位原則', points: ['2 歲以下嬰幼兒肌肉注射首選「股外側肌（Vastus Lateralis）」，3 歲以上可選三角肌或腹臀肌；禁止注射背臀肌（傷及坐骨神經）。', '疫苗接種需嚴格確認冷鏈溫度（2～8°C）與三讀五對，接種後留觀 30 分鐘防過敏性休克。'] },
+        { title: '11. 前置胎盤（Placenta Previa）與胎盤早剝鑑別', points: ['前置胎盤：妊娠晚期出現「無痛性」鮮紅色陰道出血、子宮柔軟無壓痛；絕對禁止做陰道內診（PV）以防大出血。', '胎盤早剝：突發性劇烈腹痛、子宮呈木板樣僵硬（Board-like）、暗紅色出血（或隱性出血），易併發 DIC 與胎兒窘迫。'] },
+        { title: '12. 分娩四產程劃分與護理重點', points: ['第一產程（規則陣痛至子宮頸全開 10 cm）：分潛伏期（0～3 cm）、活動期（4～7 cm）、過渡期（8～10 cm），指導拉梅茲呼吸法。', '第二產程（全開至胎兒娩出）：指導用力；第三產程（胎兒娩出至胎盤娩出，約 5～30 分鐘）：預防產後出血；第四產程（產後 1～2 小時觀察期）：每 15 分鐘評估子宮底高度與生命徵象。'] },
+        { title: '13. 兒童哮吼（Croup）與急性會厭炎鑑別', points: ['哮吼：多由副流感病毒引起，典型「狗吠式咳嗽（Barking cough）」、吸氣性喘鳴，給予冷霧濕氣與類固醇。', '急性會厭炎：多由 B 型流感嗜血桿菌引起，突發高燒、流口水、吞嚥困難、採「三腳架姿勢」，嚴禁使用壓舌板檢查喉嚨（防誘發喉痙攣完全阻塞氣道）。'] },
+        { title: '14. 法洛氏四重症（TOF）缺氧發作（Tet Spell）', points: ['四大異常：肺動脈狹窄、心室中膈缺損（VSD）、主動脈跨騎、右心室肥大。', '當病童哭鬧或用力解便出現發紺缺氧發作時，立即置於「膝胸臥姿（Knee-chest position）」增加全身血管阻力減少右至左分流，並給予 100% 氧氣與 Morphine。'] },
+        { title: '15. 新生兒代謝篩檢與臍帶護理要點', points: ['新生兒出生滿 48 小時（且已餵奶滿 24 小時）採腳跟血進行先天性代謝異常疾病篩檢；另需完成新生兒聽力篩檢與危急型先天性心臟病脈衝血氧篩檢。', '臍帶護理每次換尿布時以 75% 酒精消毒根部並保持乾燥（尿布反折露出臍帶），約 7～14 天自然脫落。'] }
+      ],
+      '精社': [
+        { title: '1. 治療性人際關係四期與溝通技巧', points: ['互動前期（自我覺察）→ 介紹期（建立信任與合約界線）→ 工作期（探索問題與學習新因應行為）→ 結束期（回顧成長與處理分離焦慮）。', '多用開放式問句、傾聽、反映與澄清；避免給忠告、批判、說教或非治療性安慰（「一切都會沒事的」）。'] },
+        { title: '2. 幻覺與妄想之護理應對原則', points: ['對幻覺／妄想「不否定、不爭辯、不附和」，先同理病人因症狀產生的焦慮感受（「我聽不到那個聲音，但我知道這讓你很害怕」）。', '逐步將病人注意力轉移至現實環境與具體活動（如散步、畫畫或團體治療）。'] },
+        { title: '3. 自殺風險評估（SAD PERSONS）與安全防護', points: ['直接詢問自殺意念不會增加自殺風險，反而能讓病人感到被理解；高度危險者需執行一對一密切觀察並移除尖銳物、長繩、玻璃與藥物。', '注意憂鬱症病人開始服藥後第 2～3 週，體力恢復但情緒仍低落時為自殺高危險期。'] },
+        { title: '4. 鋰鹽（Lithium）治療濃度與中毒徵象', points: ['治療血中濃度狹窄（0.6～1.2 mEq/L），> 1.5 mEq/L 即可能中毒；服藥期間需維持正常鈉與水分攝取（低鈉或脫水會造成鋰鹽滯留中毒）。', '早期中毒徵象：粗大手指震顫、嚴重腹瀉、嘔吐、嗜睡、步態不穩；出現時應先停藥並抽血檢驗。'] },
+        { title: '5. 抗精神病藥物錐體外徑症候群（EPS）', points: ['急性肌張力不全（斜頸、眼球上吊）、靜坐不能（坐立難安）、巴金森氏症候群（面具臉、小碎步、齒輪狀僵硬）、遲發性運動不能（TD，嘴唇咂嘴吐舌）。', '嚴重併發症「抗精神病藥物惡性症候群（NMS）」：高燒、肌肉極度僵硬、意識改變與自律神經不穩，需立即停藥急救。'] },
+        { title: '6. 酒精戒斷症候群與震顫性譫妄（DTs）', points: ['停酒後 6～12 小時出現手抖焦慮；48～72 小時可能發生致命的震顫性譫妄（意識混亂、視幻覺、高燒、高血壓）。', '遵醫囑給予 Benzodiazepines（如 Lorazepam）與高劑量維生素 B1（Thiamine）預防韋尼克氏腦病變。'] },
+        { title: '7. 社區健康評估與三段五級預防', points: ['初段預防：健康促進（衛生教育、均衡飲食）＋特殊保護（疫苗接種、職業安全）。', '次段預防：早期診斷與適當治療（四癌篩檢、成人健檢、新生兒篩檢）。', '三段預防：限制殘障（中風後復健）＋復健（精神康復之家、社區重返）。'] },
+        { title: '8. 傳染病隔離防護措施（空氣／飛沫／接觸）', points: ['空氣傳染（結核病、麻疹、水痘）：負壓隔離病房、醫護人員戴 N95 口罩。', '飛沫傳染（流感、百日咳、腦膜炎雙球菌）：外科口罩、保持 1 公尺以上距離。', '接觸傳染（MRSA、疥瘡、諾羅病毒）：手套與隔離衣，諾羅病毒需用肥皂濕洗手（酒精無效）。'] },
+        { title: '9. 長照 2.0 服務對象與「四包錢」補助', points: ['對象：65 歲以上失能老人、55 歲以上失能原住民、50 歲以上失智症者、領有身心障礙證明之失能者。', '四包錢：照顧及專業服務、交通接送服務、輔具服務及居家無障礙環境改善服務、喘息服務。'] },
+        { title: '10. 居家安寧療護與病人自主權利法', points: ['安寧緩和醫療強調「四全照顧」（全人、全家、全程、全隊），提升末期病人生活品質而非加速或延緩死亡。', '病人自主權利法：具完全行為能力者可透過「預立醫療照護諮商（ACP）」簽署「預立醫療決定（AD）」，保障善終權。'] },
+        { title: '11. 譫妄（Delirium）與失智症（Dementia）臨床鑑別', points: ['譫妄：急性發作（數小時至數天）、注意力嚴重不集中、意識清晰度波動（日落症候群）、多為視幻覺，找出感染或電解質異常等病因可逆轉。', '失智症：緩慢漸進式退化（數月至數年）、早期意識清醒且注意力尚可、近程記憶力喪失為核心，屬不可逆進行性病程。'] },
+        { title: '12. 恐慌發作（Panic Attack）急性期護理處置', points: ['發作時出現強烈恐懼、心悸、胸悶、過度換氣（呼吸性鹼中毒導致手麻），護理人員應保持冷靜陪伴在旁，切勿獨留病人。', '使用簡短堅定語句引導放慢呼吸節奏（如「跟著我一起吸氣 4 秒、吐氣 6 秒」），提供安靜低刺激環境。'] },
+        { title: '13. 心因性厭食症與再餵食症候群（Refeeding Syndrome）', points: ['核心特徵：體重低於預期 85%（BMI < 17.5）、強烈害怕變胖、身體意象扭曲與無月經；護理重點先訂立體重增加合約與餐後觀察防催吐。', '恢復進食初期需漸進式增加熱量，密切監測血磷、血鉀、血鎂，預防致命的「再餵食症候群」（嚴重低血磷導致心肺衰竭）。'] },
+        { title: '14. 社區居家訪視安全與登革熱／腸病毒防治', points: ['居家訪視前先電話確認時間與地址，進屋後注意逃生動線、將皮包置於身旁，遇危險或精神症狀不穩時立即退至門口並通報。', '登革熱防治落實「巡、倒、清、刷」清除積水容器；腸病毒環境消毒需使用「500 ppm 含氯漂白水」（嘔吐排泄物污染則用 1000 ppm）。'] },
+        { title: '15. 社區三高防治與代謝症候群五大指標', points: ['代謝症候群判定標準（符合 3 項以上）：腹部肥胖（男腰圍 ≥ 90 cm、女 ≥ 80 cm）、血壓 ≥ 130/85 mmHg、空腹血糖 ≥ 100 mg/dL、三酸甘油酯 ≥ 150 mg/dL、高密度脂蛋白膽固醇（HDL-C）男 < 40 或女 < 50 mg/dL。', '衛教落實「少油、少鹽、少糖、高纖」飲食與每週至少 150 分鐘中等強度規律運動。'] }
+      ]
+    };
+
+    const STUDENT_SKILLS = [
+      {
+        id: 'vs',
+        title: '生命徵象測量（TPR + BP + SpO2）',
+        tag: '基本護理核心',
+        desc: '正確評估體溫、脈搏、呼吸與血壓，並判讀異常值與影響因素。',
+        supplies: ['電子耳溫槍（含耳溫槍套）', '具秒針之手錶', '聽診器、血壓計（合適尺寸壓脈帶）', '指夾式血氧機（Pulse Oximeter）', '75% 酒精棉片、紀錄紙筆'],
+        steps: [
+          '核對病人身分（至少兩種辨識方式：姓名＋病歷號/出生年月日），向病人解釋目的並請其靜坐休息 5～15 分鐘。',
+          '先測量體溫：耳溫槍套上新耳套，成人將耳廓「向後上方」輕拉（3 歲以下向後下方），探頭對準耳膜測量。',
+          '測量脈搏與呼吸：食指與中指輕按橈動脈測脈搏 30 秒乘 2（不規則測滿 1 分鐘）；手指維持搭脈姿勢順勢觀察胸腹起伏測呼吸 1 分鐘（避免病人刻意控制呼吸）。',
+          '測量血壓：捲起衣袖（避免過緊壓迫），手臂支撐與心臟同高；壓脈帶下緣距肘窩上 2～3 公分（約兩指幅），鬆緊度以可伸入 1～2 指為宜；充氣至橈動脈搏動消失後再加壓 30 mmHg，以每秒 2～3 mmHg 速度放氣聽診柯氏音第一期（收縮壓）與第五期（舒張壓）。',
+          '以酒精棉片清潔聽診器耳塞與膜面，告知病人數值並完整登錄護理紀錄。'
+        ],
+        cautions: ['禁止在「動靜脈瘻管肢體、乳癌淋巴結廓清術後患側、靜脈點滴注射肢體、石膏固定處」測量血壓。', '重測血壓需完全放氣並間隔 1～2 分鐘，避免靜脈充血造成讀數偏高。']
+      },
+      {
+        id: 'bg',
+        title: '床邊血糖測量（One-Touch Blood Glucose）',
+        tag: '內外科高頻',
+        desc: '利用微血管採血快速監測血糖值，作為胰島素調整與低血糖處置依據。',
+        supplies: ['血糖機、未過期血糖試紙（確認校準碼）', '安全採血筆與無菌採血針', '75% 酒精棉片、無菌乾棉球', '清潔手套、感染性尖銳物收集盒'],
+        steps: [
+          '核對醫囑與病人身分，詢問進食時間（飯前 AC 或飯後 2 小時 PC），請病人溫水洗手並戴上清潔手套。',
+          '開啟血糖機插入試紙，確認螢幕出現滴血符號。',
+          '選擇無名指或中指「指腹兩側」（神經末梢較少、痛感較低），以 75% 酒精棉片由內往外消毒並「待酒精完全乾燥」（未乾會稀釋血液或造成溶血）。',
+          '採血筆緊貼採血處按下擊發，輕輕由指根往指尖推擠出第一滴血（若酒精未乾或組織液多，建議以乾棉球拭去第一滴血，取第二滴飽滿血滴）。',
+          '試紙吸血區輕觸血滴自動吸入，無菌乾棉球加壓止血 1～2 分鐘；採血針直接丟入尖銳物收集盒，試紙丟感染性垃圾。'
+        ],
+        cautions: ['切勿用力擠壓採血點，以免擠出大量組織液混入血液導致血糖數值假性偏低。', '正常飯前血糖（AC）為 70～100 mg/dL；若 < 70 mg/dL 或 > 250 mg/dL 需立即評估症狀並通報學姊與醫師。']
+      },
+      {
+        id: 'im',
+        title: '肌肉注射基本知識（IM Injection）',
+        tag: '給藥技術',
+        desc: '將藥液注入血運豐富的肌肉層，吸收速度僅次於靜脈注射。',
+        supplies: ['醫囑單、藥物安瓿/藥瓶', '無菌空針（成人常用 3 mL，針頭 21G～23G、長度 1～1.5 吋）', '75% 酒精棉片、無菌乾棉球', '清潔手套、尖銳物收集盒'],
+        steps: [
+          '執行「三讀五對」與過敏史確認，洗手並依無菌原則抽藥，排盡針筒內空氣。',
+          '選擇正確注射部位：成人首選「腹臀肌（Ventrogluteal）」或「三角肌（Deltoid，限 ≤ 1～2 mL）」；2 歲以下嬰幼兒選「股外側肌（Vastus Lateralis）」。',
+          '協助病人採舒適臥位放鬆肌肉，以 75% 酒精棉片由內往外環狀消毒直徑 5～7.5 公分，待完全乾燥。',
+          '非慣用手繃緊皮膚（消瘦者可捏起肌肉），慣用手持空針呈「90 度垂直」快速刺入肌肉層。',
+          '固定針筒並回抽活塞 5～10 秒確認「無回血」（若見回血立即拔針丟棄重配），緩慢推注藥液（約 10 秒/mL），拔針後以乾棉球輕壓勿用力揉搓。'
+        ],
+        cautions: ['成人絕對避免背臀肌注射（易傷及坐骨神經與上臀動脈）；單一部位注射量成人不超過 3 mL（三角肌不超過 1～2 mL）。', '刺激性強或易染色藥物（如鐵劑）需採用「Z 字型注射法（Z-track）」防止藥液滲漏至皮下組織。']
+      },
+      {
+        id: 'aseptic',
+        title: '無菌技術與無菌包開啟（Aseptic Technique）',
+        tag: '感染控制核心',
+        desc: '維持無菌區域不受微生物污染，為換藥、導尿與侵入性處置基石。',
+        supplies: ['已滅菌之無菌包（確認滅菌指示帶變色且未過期、乾燥無破損）', '無菌泡鑷罐與無菌持物鑷', '無菌手套、無菌溶液（如 0.9% N/S）'],
+        steps: [
+          '操作前先洗手、戴口罩，確認桌面清潔乾燥且高度高於操作者腰部。',
+          '檢查無菌包外層滅菌指示膠帶變色是否完整、有效日期未過期且包裝無潮濕破損。',
+          '撕除指示膠帶，依序打開無菌包外層布巾：先開「對側遠端」→ 再開「左右兩側」→ 最後開「近側」（雙手不可跨越無菌區上方）。',
+          '傾倒無菌溶液時，先倒出少量沖洗瓶口（棄置於彎盆），瓶身標籤朝掌心、距無菌容器上方約 10～15 公分倒入，避免瓶口觸碰容器邊緣。',
+          '戴無菌手套時，先以未戴手套之手抓起第一隻手套「反折內面」套入；再以已戴無菌手套之手指伸入第二隻手套「反折外面」套入。'
+        ],
+        cautions: ['無菌面邊緣「2.5 公分（1 吋）」內視為有菌區；視線以下、腰部以下或背部皆視為有菌區。', '無菌包一旦受潮即視為污染（毛細現象使細菌穿透），必須整包重新滅菌。']
+      },
+      {
+        id: 'hand',
+        title: '手部衛生（內外科洗手與五時機）',
+        tag: '院感必考',
+        desc: '預防醫療照護相關感染（HAI）最簡單、經濟且有效的方法。',
+        supplies: ['流動自來水、抗菌洗手乳或洗手液', '擦手紙巾', '75% 酒精性乾洗手液'],
+        steps: [
+          '取下手錶、戒指等飾品，捲起衣袖至手肘上方，打開水龍頭淋濕雙手並取適量洗手乳。',
+          '執行「內、外、夾、弓、大、立、腕」七字訣搓洗雙手至少 40～60 秒：手心搓手心（內）→ 手心搓手背（外）→ 指縫交疊搓洗（夾）→ 指背互搓（弓）→ 雙手輪流握住大拇指旋轉搓洗（大）→ 指尖於掌心旋轉搓洗（立）→ 搓洗手腕（腕）。',
+          '以流動清水將雙手沖洗乾淨（沖水時指尖朝下避免污水回流手臂）。',
+          '抽取擦手紙巾由指尖往手腕方向按壓擦乾，並「以擦手紙巾包覆水龍頭關閉水源」後丟棄紙巾。',
+          '若雙手無明顯血液體液污染，可使用酒精乾洗手搓洗 20～30 秒至完全揮發乾燥。'
+        ],
+        cautions: ['牢記 WHO 洗手五時機（二前三後）：接觸病人前、執行清潔/無菌操作前、暴觸病人體液風險後、接觸病人後、接觸病人週遭環境後。', '照顧困難梭狀芽孢桿菌（C. difficile）或諾羅病毒病人後，必須使用肥皂與清水濕洗手（酒精無法殺滅芽孢與無套膜病毒）。']
+      },
+      {
+        id: 'iv',
+        title: '靜脈留置針注射與輸液管理（IV Catheter）',
+        tag: '臨床高頻技術',
+        desc: '建立周邊靜脈輸液管道，確保點滴順暢與預防靜脈炎或藥液滲漏。',
+        supplies: ['醫囑點滴瓶、輸液套管（IV Set，排氣備妥）', '靜脈留置針（成人常用 20G～22G）', '止血帶、75% 酒精棉片（或 2% CHG 酒精）', '無菌透明敷料（Tegaderm）、3M 透氣紙膠、清潔手套'],
+        steps: [
+          '核對醫囑與點滴（三讀五對），將輸液套管插入點滴瓶並排盡管路內所有氣泡，關閉調節器。',
+          '選擇前臂或手背彈性佳、筆直的周邊靜脈（由遠心端往近心端選擇），於穿刺點上方 10～15 公分綁止血帶請病人握拳。',
+          '以消毒棉片由內往外消毒皮膚並「待完全乾燥」，戴清潔手套，非慣用手繃緊皮膚。',
+          '留置針斜面朝上呈 15～30 度角穿刺入血管，見回血後降低角度（約 5～10 度）再推進 0.2 公分，固定鋼針芯並將軟管完全推入血管。',
+          '鬆開止血帶，手指按壓軟管前端血管止血並抽出鋼針（直接丟入尖銳物收集盒），接上已排氣之輸液管路打開調節器測試順暢度，貼上無菌透明敷料並標註日期、時間、針號與執行者。'
+        ],
+        cautions: ['周邊靜脈留置針通常每 72～96 小時（3～4 天）需評估更換部位；若發現局部紅腫熱痛（靜脈炎）或冰冷腫脹（藥液滲漏），應立即停止輸液並拔除重打。', '點滴快滴完前應提早備妥下一瓶點滴，切勿讓滴空筒見底導致空氣進入管路（空氣栓塞風險）。']
+      },
+      {
+        id: 'ng',
+        title: '鼻胃管灌食與照護（NG Tube Feeding）',
+        tag: '管路與營養',
+        desc: '確認鼻胃管位置正確後安全灌注營養配方與藥物，預防吸入性肺炎。',
+        supplies: ['50～60 mL 灌食空針、治療巾、彎盆', '醫囑管灌配方奶（溫度約 37～40°C）、溫開水', '聽診器、清潔手套、3M 紙膠'],
+        steps: [
+          '核對病人身分與配方醫囑，協助病人採「半坐臥（床頭抬高 30～45 度）」，鋪治療巾於胸前並戴清潔手套。',
+          '檢查鼻胃管外露刻度是否與紀錄一致、固定紙膠是否牢固；接上灌食空針反抽胃內容物確認管路在胃內（反抽液應呈淡黃色或消化中奶液，pH ≤ 5.5）。',
+          '若反抽殘餘量 < 100～150 mL，將反抽液緩慢推回胃內（避免電解質流失）；反折鼻胃管取下活塞，先灌入 20～30 mL 溫開水潤滑管壁。',
+          '將配方奶倒入空針內，利用重力自然緩慢灌入（高度距胃部約 30～45 公分，每次灌食時間約 15～20 分鐘，總量不超過 300～400 mL）。',
+          '灌食完畢後再灌入 30～50 mL 溫開水沖淨管路防阻塞，反折管口塞緊蓋子，維持床頭抬高 30～45 度至少 30～60 分鐘後再平躺。'
+        ],
+        cautions: ['若反抽殘餘量過多（如 > 150～200 mL 或超過前次灌食量一半），應先推回反抽液並暫停灌食 1 小時後再評估，並告知學姊與醫師。', '灌食過程中若病人出現劇烈咳嗽、嗆咳、呼吸困難或發紺，應立即停止灌食並抽吸口鼻分泌物，懷疑管路滑脫至呼吸道。']
+      },
+      {
+        id: 'foley',
+        title: '導尿管置入與護理（Foley Catheterization）',
+        tag: '無菌侵入性技術',
+        desc: '嚴格執行外科無菌技術置入留置導尿管，並落實泌尿道感染（CAUTI）預防。',
+        supplies: ['無菌導尿包（含洞巾、無菌棉球、鑷子、彎盆、無菌潤滑劑、10 mL 無菌蒸餾水空針）', '無菌留置導尿管（成人常用 14Fr～16Fr）與密閉式集尿袋', '無菌手套（2 雙）、水溶性優碘消毒液、3M 紙膠'],
+        steps: [
+          '保護病人隱私並協助擺位（女性採屈膝仰臥、男性採平臥），先以清潔手套執行會陰部清潔，脫手套洗手。',
+          '依無菌原則打開導尿包與導尿管外包裝，倒消毒液於無菌棉球，戴上無菌手套（嚴格區分無菌手與有菌手）。',
+          '鋪設無菌洞巾暴露尿道口，以無菌持物鑷夾消毒棉球「由上往下（尿道口往肛門）、由內往外」消毒（女性消毒大陰唇→小陰唇→尿道口；男性由尿道口環狀往外消毒包皮與龜頭），每顆棉球限擦一次。',
+          '潤滑導尿管前端（女性 2.5～5 公分、男性 15～18 公分），請病人張口深呼吸放鬆，輕柔插入尿道直至見尿液流出後再推進 2.5～5 公分（男性插至分叉處）。',
+          '注入規定容量之「無菌蒸餾水」（約 8～10 mL）固定水球，輕拉導尿管有阻力即表示固定成功；妥善固定管路（男性固定於下腹部或大腿前側、女性固定於大腿內側），集尿袋掛於床緣且永遠低於膀胱水平。'
+        ],
+        cautions: ['固定水球必須使用「無菌蒸餾水」，禁止使用生理食鹽水（鹽分結晶可能堵塞水球通道導致日後無法抽水拔管）。', '每日執行至少一次會陰部清潔，集尿袋不可觸碰地面，傾倒尿液時排尿口不可碰觸量杯。']
+      },
+      {
+        id: 'o2',
+        title: '氧氣治療與血氧監測（Oxygen Therapy）',
+        tag: '呼吸照護核心',
+        desc: '依醫囑選擇適當給氧裝置與流速，改善低血氧並預防氧中毒與二氧化碳滯留。',
+        supplies: ['氧氣流量表（Flowmeter）、潮濕瓶（裝無菌蒸餾水至規定刻度）', '醫囑給氧裝置（鼻導管 Nasal Cannula、簡單面罩、非再吸入型面罩 NRM 或 Venturi 面罩）', '指夾式血氧機、耳後減壓保護棉墊'],
+        steps: [
+          '核對醫囑氧氣濃度／流速與給氧裝置，確認氧氣流量表與裝有「無菌蒸餾水」之潮濕瓶（流速 > 4 L/min 時必接潮濕瓶防黏膜乾燥）。',
+          '連接給氧管路並打開流量表調至醫囑流速，以手背測試管口確認有氧氣吹出（非再吸入型面罩需先按住單向閥讓儲氣袋充飽氧氣再戴上）。',
+          '協助病人配戴：鼻導管雙叉微彎朝下置入鼻孔、管線繞過耳後於下巴調整鬆緊（耳後可墊紗布防壓傷）；面罩需完全覆蓋口鼻並壓緊鼻樑金屬條防漏氣。',
+          '配戴後 15～30 分鐘評估血氧飽合度（SpO2）、呼吸速率與呼吸型態變化並記錄。'
+        ],
+        cautions: ['鼻導管常用流速為 1～6 L/min（FiO2 約 24～44%），超過 6 L/min 易刺激鼻黏膜且無法再顯著提升吸入氧濃度；簡單面罩流速至少需 ≥ 5 L/min 以沖走面罩內吐出的二氧化碳。', '氧氣為助燃氣體，病房內嚴禁煙火、遠離電器火花，並避開油性護唇膏（如凡士林）塗抹於鼻周。']
+      },
+      {
+        id: 'dressing',
+        title: '傷口無菌換藥技術（Wound Dressing Change）',
+        tag: '外科無菌核心',
+        desc: '評估傷口癒合狀況，運用無菌技術清潔傷口並更換敷料促進組織修復。',
+        supplies: ['無菌換藥包（含無菌棉枝、無菌紗布、無菌鑷子）', '無菌生理食鹽水（0.9% N/S）、醫囑消毒藥水（如水溶性優碘）', '清潔手套、3M 透氣紙膠、感染性垃圾袋'],
+        steps: [
+          '向病人解釋並協助擺出暴露傷口之舒適姿勢，洗手戴清潔手套，順著毛髮生長方向輕柔撕除舊敷料（若沾黏可用無菌生理食鹽水潤濕再撕），觀察舊敷料滲液顏色、量與氣味後丟入感染性垃圾袋，脫手套洗手。',
+          '依無菌原則打開換藥包並倒入無菌生理食鹽水及醫囑藥水。',
+          '評估傷口外觀（紅、腫、熱、痛、滲液、縫線或引流管狀況）；以無菌鑷子夾取沾有生理食鹽水之無菌棉枝，遵循「由清潔處往污染處」原則擦拭：清潔縫合傷口「由傷口中心往外環狀」擦拭；開放性感染傷口則「由外往內」清潔，每支棉枝限擦一次即丟。',
+          '若醫囑需擦優碘消毒，待停留 30 秒～2 分鐘發揮殺菌作用後，再以生理食鹽水棉枝擦拭乾淨並用無菌紗布輕拍拭乾。',
+          '覆蓋無菌紗布（超出傷口邊緣至少 2.5 公分），以 3M 紙膠垂直於肌肉收縮方向井字或平行固定，標註換藥日期與時間。'
+        ],
+        cautions: ['切勿將用過的棉枝重複沾取無菌溶液，且夾取棉枝時鑷子尖端永遠朝下、不可高於握柄。', '若發現傷口裂開（Dehiscence）或內臟脫出（Evisceration），應立即以沾濕無菌生理食鹽水之大紗布覆蓋保護、讓病人屈膝平躺減少腹壓並緊急通知醫師。']
+      }
+    ];
+
+    const ABBREVIATIONS = [
+      // 生命徵象與評估 (12)
+      { code: 'BP', full: 'Blood Pressure', zh: '血壓', cat: '生命徵象與評估', tip: '成人正常值 < 120/80 mmHg；測量前需靜坐休息 5～15 分鐘。' },
+      { code: 'PR', full: 'Pulse Rate', zh: '脈搏速率', cat: '生命徵象與評估', tip: '成人正常值 60～100 次/分；心律不整或服毛地黃需測滿 1 分鐘。' },
+      { code: 'RR', full: 'Respiratory Rate', zh: '呼吸速率', cat: '生命徵象與評估', tip: '成人正常值 12～20 次/分；搭脈時順便觀察胸腹起伏以免病人刻意控制。' },
+      { code: 'BT', full: 'Body Temperature', zh: '體溫', cat: '生命徵象與評估', tip: '耳溫正常約 35.7～37.9°C；發燒寒顫期需保暖，高熱期才散熱。' },
+      { code: 'SpO2', full: 'Peripheral Capillary Oxygen Saturation', zh: '周邊血氧飽合度', cat: '生命徵象與評估', tip: '一般成人正常 ≥ 95%；COPD 病人目標值通常維持在 88～92%。' },
+      { code: 'GCS', full: 'Glasgow Coma Scale', zh: '格拉斯哥昏迷指數', cat: '生命徵象與評估', tip: 'E（睜眼 1-4）+ V（說話 1-5）+ M（運動 1-6），滿分 15 分，≤ 8 分需考慮插管。' },
+      { code: 'I/O', full: 'Intake and Output', zh: '輸出入量', cat: '生命徵象與評估', tip: '記錄 24 小時所有液體攝入與排出量；成人尿量應 ≥ 30 mL/hr。' },
+      { code: 'BW', full: 'Body Weight', zh: '體重', cat: '生命徵象與評估', tip: '心衰竭、肝硬化腹水或洗腎病人需每天固定時間、穿相似衣物測量。' },
+      { code: 'BH', full: 'Body Height', zh: '身高', cat: '生命徵象與評估', tip: '計算 BMI 及小兒／化療藥物體表面積（BSA）劑量之重要依據。' },
+      { code: 'CVP', full: 'Central Venous Pressure', zh: '中心靜脈壓', cat: '生命徵象與評估', tip: '正常值約 4～12 cmH2O（或 2～8 mmHg），反映右心房前負荷與體液容積狀態。' },
+      { code: 'MAP', full: 'Mean Arterial Pressure', zh: '平均動脈壓', cat: '生命徵象與評估', tip: '公式：(SBP + 2×DBP) ÷ 3；需維持 ≥ 65 mmHg 以確保腦部與腎臟灌流。' },
+      { code: 'PERRLA', full: 'Pupils Equal, Round, Reactive to Light and Accommodation', zh: '雙側瞳孔等大圓形且對光及調節有反應', cat: '生命徵象與評估', tip: '神經系統評估常用紀錄用語；正常瞳孔直徑約 2～4 mm。' },
+      // 給藥途徑與頻率 (21)
+      { code: 'IV', full: 'Intravenous', zh: '靜脈注射', cat: '給藥與醫囑', tip: '作用最快且生體可用率 100%；給藥前需確認回血與管路通暢無滲漏。' },
+      { code: 'IVD', full: 'Intravenous Drip', zh: '靜脈點滴輸注', cat: '給藥與醫囑', tip: '需計算正確滴數（gtt/min）並定期巡視注射部位有無靜脈炎。' },
+      { code: 'IVP', full: 'Intravenous Push', zh: '靜脈推注', cat: '給藥與醫囑', tip: '推注速度不可過快，高濃度鉀離子（KCl）嚴禁直接 IVP！' },
+      { code: 'IM', full: 'Intramuscular', zh: '肌肉注射', cat: '給藥與醫囑', tip: '90 度垂直進針；成人首選腹臀肌或三角肌，2 歲以下首選股外側肌。' },
+      { code: 'SC', full: 'Subcutaneous', zh: '皮下注射', cat: '給藥與醫囑', tip: '45 度或 90 度進針；常用於胰島素與低分子量肝素，需輪替注射部位。' },
+      { code: 'ID', full: 'Intradermal', zh: '皮內注射', cat: '給藥與醫囑', tip: '10～15 度進針注入真皮層形成小水泡；常用於盤尼西林皮膚測試（PST）與結核菌素試驗。' },
+      { code: 'PO', full: 'Per Os (By Mouth)', zh: '口服', cat: '給藥與醫囑', tip: '吞嚥困難或 NPO 病人不可給藥；腸衣錠與緩釋劑型不可磨粉。' },
+      { code: 'SL', full: 'Sublingual', zh: '舌下含服', cat: '給藥與醫囑', tip: '如 NTG 救心丸，置於舌下自然溶解吸收，不可吞服或立刻喝水。' },
+      { code: 'STAT', full: 'Statim (Immediately)', zh: '立即執行', cat: '給藥與醫囑', tip: '急件醫囑，應在開立後 15～30 分鐘內優先執行並回報結果。' },
+      { code: 'PRN', full: 'Pro Re Nata (As Needed)', zh: '需要時給予', cat: '給藥與醫囑', tip: '給藥前需先評估是否符合條件（如發燒 > 38.5°C 或疼痛 ≥ 4 分）並確認間隔時間。' },
+      { code: 'QD', full: 'Quaque Die (Once Daily)', zh: '每日一次', cat: '給藥與醫囑', tip: '台灣部分醫院為防與 QID 混淆，常改寫為 q24h 或 once daily。' },
+      { code: 'BID', full: 'Bis In Die (Twice Daily)', zh: '每日兩次', cat: '給藥與醫囑', tip: '通常為早晚各一次（如 09:00、17:00 或 09:00、21:00）。' },
+      { code: 'TID', full: 'Ter In Die (Three Times Daily)', zh: '每日三次', cat: '給藥與醫囑', tip: '通常配合三餐時間給藥（如 09:00、13:00、17:00）。' },
+      { code: 'QID', full: 'Quater In Die (Four Times Daily)', zh: '每日四次', cat: '給藥與醫囑', tip: '通常為 09:00、13:00、17:00、21:00。' },
+      { code: 'HS', full: 'Hora Somni (At Bedtime)', zh: '睡前服用', cat: '給藥與醫囑', tip: '常用於安眠藥、鎮靜劑或部分降血脂藥物，服藥後提醒防跌倒。' },
+      { code: 'AC', full: 'Ante Cibum (Before Meals)', zh: '飯前', cat: '給藥與醫囑', tip: '通常為餐前 30 分鐘服用（如部分降血糖藥、制酸劑或促進胃排空藥）。' },
+      { code: 'PC', full: 'Post Cibum (After Meals)', zh: '飯後', cat: '給藥與醫囑', tip: '通常為餐後 30 分鐘內服用，可減少對胃黏膜的刺激（如 NSAIDs）。' },
+      { code: 'QOD', full: 'Quaque Altera Die (Every Other Day)', zh: '每隔一日一次', cat: '給藥與醫囑', tip: '容易誤看成 QD，核對醫囑與藥袋時務必特別看清楚日期。' },
+      { code: 'Q4H', full: 'Quaque 4 Hora (Every 4 Hours)', zh: '每 4 小時一次', cat: '給藥與醫囑', tip: '全天 24 小時均分給藥（共 6 次），抗生素常以此類方式維持血中穩定濃度。' },
+      { code: 'NPO', full: 'Nil Per Os (Nothing By Mouth)', zh: '禁食（含水）', cat: '給藥與醫囑', tip: '手術前、腸胃鏡檢查或急性胰臟炎常開立；床頭需掛禁食牌並衛教家屬。' },
+      { code: 'D/C', full: 'Discontinue / Discharge', zh: '停止醫囑 / 出院', cat: '給藥與醫囑', tip: '依上下文判斷：藥物醫囑旁寫 D/C 代表「停用該藥物」；病歷首頁則代表「出院」。' },
+      // 檢驗與處置醫囑 (25)
+      { code: 'CBC', full: 'Complete Blood Count', zh: '全血球計數', cat: '檢驗與處置', tip: '包含 WBC（白血球）、RBC（紅血球）、Hb（血紅素）、Hct（血比容）、PLT（血小板），用紫頭管採血。' },
+      { code: 'DC', full: 'Differential Count', zh: '白血球分類計數', cat: '檢驗與處置', tip: '觀察嗜中性球（Neutrophil，細菌感染升高）與淋巴球（Lymphocyte，病毒感染升高）比例。' },
+      { code: 'ABG', full: 'Arterial Blood Gas', zh: '動脈血氣體分析', cat: '檢驗與處置', tip: '評估 pH（7.35～7.45）、PaCO2（35～45）、HCO3-（22～26）；抽血後需加壓止血 5～10 分鐘並冰浴送檢。' },
+      { code: 'BUN', full: 'Blood Urea Nitrogen', zh: '血中尿素氮', cat: '檢驗與處置', tip: '正常值約 7～20 mg/dL；腎功能不全、脫水或上消化道出血時會上升。' },
+      { code: 'Cr', full: 'Creatinine', zh: '肌酸酐', cat: '檢驗與處置', tip: '正常值約 0.6～1.3 mg/dL；比 BUN 更能精準反映腎絲球過濾功能。' },
+      { code: 'AST / GOT', full: 'Aspartate Aminotransferase', zh: '天門冬胺酸轉胺酶（肝功能）', cat: '檢驗與處置', tip: '正常值約 5～40 U/L；肝細胞受損、心肌梗塞或肌肉損傷時上升。' },
+      { code: 'ALT / GPT', full: 'Alanine Aminotransferase', zh: '丙胺酸轉胺酶（肝功能）', cat: '檢驗與處置', tip: '正常值約 5～40 U/L；對肝臟發炎具有高度特異性。' },
+      { code: 'PT / INR', full: 'Prothrombin Time / International Normalized Ratio', zh: '凝血酶原時間 / 國際標準化比值', cat: '檢驗與處置', tip: '評估外在凝血路徑與監測 Warfarin（Coumadin）抗凝血療效（一般目標 INR 2.0～3.0）。' },
+      { code: 'aPTT', full: 'Activated Partial Thromboplastin Time', zh: '活化部分凝血活酶時間', cat: '檢驗與處置', tip: '評估內在凝血路徑與監測 Heparin 治療效果（目標常為正常對照值的 1.5～2.5 倍）。' },
+      { code: 'CRP', full: 'C-Reactive Protein', zh: 'C 反應蛋白', cat: '檢驗與處置', tip: '急性發炎與細菌感染指標，正常值通常 < 0.5 mg/dL（或 < 5 mg/L）。' },
+      { code: 'ECG / EKG', full: 'Electrocardiogram', zh: '心電圖', cat: '檢驗與處置', tip: '疑似心肌梗塞病人需於到院 10 分鐘內完成 12 導程心電圖。' },
+      { code: 'CXR', full: 'Chest X-Ray', zh: '胸部 X 光攝影', cat: '檢驗與處置', tip: '可用於確認鼻胃管、氣管內管（氣管隆凸上方 2～4 cm）與中心靜脈導管尖端位置。' },
+      { code: 'CT', full: 'Computed Tomography', zh: '電腦斷層掃描', cat: '檢驗與處置', tip: '若需注射含碘顯影劑，檢查前需確認腎功能（Cr/eGFR）、過敏史與是否服用 Metformin。' },
+      { code: 'MRI', full: 'Magnetic Resonance Imaging', zh: '磁振造影', cat: '檢驗與處置', tip: '嚴禁攜帶任何金屬物品（含心律調節器、金屬假牙、氧氣鋼瓶）進入檢查室。' },
+      { code: 'NG', full: 'Nasogastric Tube', zh: '鼻胃管', cat: '檢驗與處置', tip: '灌食前必須反抽確認位置並抬高床頭 30～45 度，預防吸入性肺炎。' },
+      { code: 'CVC', full: 'Central Venous Catheter', zh: '中心靜脈導管', cat: '檢驗與處置', tip: '常置於內頸靜脈或鎖骨下靜脈，可測量 CVP 並輸注高滲透壓溶液（如 TPN）。' },
+      { code: 'PICC', full: 'Peripherally Inserted Central Catheter', zh: '周邊置入中心靜脈導管', cat: '檢驗與處置', tip: '由上臂貴要靜脈或頭靜脈置入至上腔靜脈，可使用數週至數月；患肢禁止量血壓。' },
+      { code: 'TPN', full: 'Total Parenteral Nutrition', zh: '全靜脈營養', cat: '檢驗與處置', tip: '高濃度葡萄糖與胺基酸溶液，需經由中心靜脈輸注並監測血糖與管路感染。' },
+      { code: 'PCA', full: 'Patient-Controlled Analgesia', zh: '病人自控式止痛', cat: '檢驗與處置', tip: '設有鎖定時間（Lockout interval）防過量；衛教只能由病人本人按壓，家屬不可代按。' },
+      { code: 'Foley', full: 'Foley Indwelling Catheter', zh: '留置導尿管', cat: '檢驗與處置', tip: '集尿袋需低於膀胱高度防逆流感染，水球須以無菌蒸餾水充水。' },
+      { code: 'N/S', full: 'Normal Saline (0.9% NaCl)', zh: '生理食鹽水', cat: '檢驗與處置', tip: '等張晶體溶液，也是輸血前後唯一可搭配沖洗管路的溶液。' },
+      { code: 'D5W', full: '5% Dextrose in Water', zh: '5% 葡萄糖水', cat: '檢驗與處置', tip: '體外為等張，進入體內葡萄糖代謝後變為低張溶液；IICP 病人應避免大量使用。' },
+      { code: 'L/R', full: 'Lactated Ringer’s Solution', zh: '乳酸林格氏液', cat: '檢驗與處置', tip: '成分最接近細胞外液，常用於手術、燒傷與脫水病人；嚴重肝衰竭或高血鉀者慎用。' },
+      { code: 'KCl', full: 'Potassium Chloride', zh: '氯化鉀（高警訊藥物）', cat: '檢驗與處置', tip: '屬 PINCH 高警訊藥物，必須稀釋後緩慢靜脈點滴輸注，嚴禁直接靜脈推注！' },
+      { code: 'HOB', full: 'Head of Bed', zh: '床頭高度', cat: '檢驗與處置', tip: '常見醫囑如 HOB ↑ 30°（床頭抬高 30 度，適用於 IICP、呼吸困難或鼻胃管灌食）。' },
+      // 臨床科室與交班 (12)
+      { code: 'VS', full: 'Vital Signs', zh: '生命徵象', cat: '臨床科室與交班', tip: '包含體溫、脈搏、呼吸、血壓與血氧（有時加上疼痛分數稱第五生命徵象）。' },
+      { code: 'Hx', full: 'History', zh: '病史', cat: '臨床科室與交班', tip: '包含過去病史（Past Hx）、現在病史（Present Illness）與過敏史（Allergy Hx）。' },
+      { code: 'Dx', full: 'Diagnosis', zh: '診斷', cat: '臨床科室與交班', tip: '區分入院初步診斷（Impression / Imp）與確定診斷（Final Dx）。' },
+      { code: 'Tx', full: 'Treatment', zh: '治療 / 處置', cat: '臨床科室與交班', tip: '交班時需說明目前執行的主要治療方向與病人反應。' },
+      { code: 'Sx', full: 'Symptoms', zh: '症狀', cat: '臨床科室與交班', tip: '病人主觀感受到的不適表現（如頭暈、噁心、胸悶）。' },
+      { code: 'OP', full: 'Operation', zh: '手術', cat: '臨床科室與交班', tip: 'Pre-OP 為手術前準備；Post-OP 為手術後照護。' },
+      { code: 'ER / ED', full: 'Emergency Room / Department', zh: '急診室', cat: '臨床科室與交班', tip: '依檢傷分級（五級制）優先處置危及生命之急重症病人。' },
+      { code: 'ICU', full: 'Intensive Care Unit', zh: '加護病房', cat: '臨床科室與交班', tip: '收治需密切生理監測與維生系統支持（如呼吸器、升壓劑）之重症病人。' },
+      { code: 'OR', full: 'Operating Room', zh: '手術室（開刀房）', cat: '臨床科室與交班', tip: '病人送 OR 前需完成手術同意書、皮膚準備、移除金屬假牙並執行 Time-out 核對。' },
+      { code: 'OPD', full: 'Outpatient Department', zh: '門診部', cat: '臨床科室與交班', tip: '出院衛教時需預約回診 OPD 時間並提醒攜帶健保卡與出院病歷摘要。' },
+      { code: 'DNR', full: 'Do Not Resuscitate', zh: '不施行心肺復甦術', cat: '臨床科室與交班', tip: '簽署 DNR 代表末期病人臨終時不施行插管、電擊與胸外按壓，但仍給予積極安寧緩解照護。' },
+      { code: 'AAD', full: 'Against Advice Discharge', zh: '自動出院（不顧醫囑出院）', cat: '臨床科室與交班', tip: '病人或家屬堅持在醫師建議前出院，需充分告知風險並簽署自動出院同意書。' }
+    ];
+
+    const DISEASES = [
+      // 內外科與心血管 (15)
+      { en: 'Hypertension', abbr: 'HTN', zh: '高血壓', cat: '內外科', tip: '居家血壓 ≥ 130/80 mmHg（門診 ≥ 140/90 mmHg）；衛教限鈉、規律服藥勿自行停藥。' },
+      { en: 'Acute Myocardial Infarction', abbr: 'AMI', zh: '急性心肌梗塞', cat: '內外科', tip: '典型胸痛輻射至左肩下巴、冒冷汗；黃金處置 MONA 並於 10 分鐘內完成 EKG。' },
+      { en: 'Heart Failure', abbr: 'HF / CHF', zh: '心臟衰竭', cat: '內外科', tip: '左心衰竭表現肺水腫（端坐呼吸、粉紅泡沫痰）；右心衰竭表現頸靜脈怒張、下肢水腫與肝腫大。' },
+      { en: 'Atrial Fibrillation', abbr: 'Af', zh: '心房顫動', cat: '內外科', tip: '心律絕對不規則且心房易形成血栓導致缺血性腦中風，常需服用抗凝血劑（如 Warfarin 或 NOAC）。' },
+      { en: 'Angina Pectoris', abbr: 'AP', zh: '心絞痛', cat: '內外科', tip: '穩定型心絞痛通常在運動或情緒激動時發作，休息或舌下含服 NTG（每 5 分鐘 1 顆，最多 3 顆）可緩解。' },
+      { en: 'Infective Endocarditis', abbr: 'IE', zh: '感染性心內膜炎', cat: '內外科', tip: '常見發燒、新出現心雜音、Osler 氏結節與 Janeway 氏病灶；需抽多套血培養並施打數週靜脈抗生素。' },
+      { en: 'Deep Vein Thrombosis', abbr: 'DVT', zh: '深層靜脈栓塞', cat: '內外科', tip: '單側小腿紅腫熱痛、Homan’s sign 陽性；嚴禁按摩患肢以防血栓脫落引發致命肺栓塞。' },
+      { en: 'Anemia', abbr: '無', zh: '貧血', cat: '內外科', tip: '缺鐵性貧血（小球性低色素）口服鐵劑需配維生素 C 促吸收，避免與牛奶、茶同時服用。' },
+      { en: 'Leukemia', abbr: 'AML / ALL', zh: '白血病（血癌）', cat: '內外科', tip: '正常血球受抑制導致貧血、感染（發燒）與出血（瘀青流鼻血）；化療後白血球低下需保護性隔離。' },
+      { en: 'Systemic Lupus Erythematosus', abbr: 'SLE', zh: '全身性紅斑性狼瘡', cat: '內外科', tip: '好發於育齡女性，臉頰蝴蝶斑、光敏感、關節痛與狼瘡性腎炎；衛教防曬與規律服類固醇。' },
+      { en: 'Rheumatoid Arthritis', abbr: 'RA', zh: '類風濕性關節炎', cat: '內外科', tip: '對稱性小關節（近端指間關節）發炎與「晨僵超過 1 小時」，慢性期適度熱敷與關節全範圍運動。' },
+      { en: 'Gout', abbr: '無', zh: '痛風', cat: '內外科', tip: '尿酸結晶沉積關節（常見大腳趾第一蹠趾關節紅腫劇痛）；避免高普林食物（內臟、海鮮、濃湯）與啤酒。' },
+      { en: 'Sepsis', abbr: '無', zh: '敗血症', cat: '內外科', tip: '感染引發危及生命的器官功能障礙（qSOFA：呼吸 ≥ 22、意識改變、收縮壓 ≤ 100）；黃金 1 小時給抗生素與輸液。' },
+      { en: 'Disseminated Intravascular Coagulation', abbr: 'DIC', zh: '瀰漫性血管內凝血', cat: '內外科', tip: '全身微血栓形成同時消耗大量凝血因子與血小板（PLT 下降、PT/aPTT 延長、D-dimer 升高），導致多處滲血。' },
+      { en: 'Anaphylactic Shock', abbr: '無', zh: '過敏性休克', cat: '內外科', tip: '第一線急救藥物為「Epinephrine（腎上腺素）0.3～0.5 mg 大腿前外側肌肉注射」，並維持氣道暢通。' },
+      // 呼吸系統 (8)
+      { en: 'Pneumonia', abbr: 'PNA', zh: '肺炎', cat: '呼吸', tip: '發燒、咳嗽膿痰、呼吸急促與肺部囉音（Crackles）；鼓勵深呼吸咳嗽、拍痰翻身與充足水分。' },
+      { en: 'Chronic Obstructive Pulmonary Disease', abbr: 'COPD', zh: '慢性阻塞性肺病', cat: '呼吸', tip: '不可逆氣流受阻，採低流量給氧（1～2 L/min，維持 SpO2 88～92%）與噘嘴式呼吸。' },
+      { en: 'Asthma', abbr: '無', zh: '氣喘', cat: '呼吸', tip: '可逆性支氣管痙攣與喘鳴音（Wheezing）；吸入型類固醇使用後務必漱口防口腔念珠菌感染。' },
+      { en: 'Pneumothorax', abbr: 'PTX', zh: '氣胸', cat: '呼吸', tip: '患側呼吸音減弱或消失、叩診呈鼓音、氣管偏離至健側；張力性氣胸需立即針刺減壓並置放胸管。' },
+      { en: 'Pulmonary Embolism', abbr: 'PE', zh: '肺栓塞', cat: '呼吸', tip: '突發性呼吸困難、肋膜性胸痛、心搏過速與低血氧；給予高濃度氧氣與抗凝血治療。' },
+      { en: 'Acute Respiratory Distress Syndrome', abbr: 'ARDS', zh: '急性呼吸窘迫症候群', cat: '呼吸', tip: '非心因性肺水腫與嚴重頑固性低血氧（PaO2/FiO2 ≤ 300），常需插管並採用低潮氣容積與 PEEP 通氣。' },
+      { en: 'Pulmonary Tuberculosis', abbr: 'TB', zh: '肺結核', cat: '呼吸', tip: '午後潮熱、夜間盜汗、體重減輕與咳嗽超過 2 週；入住負壓隔離病房、戴 N95 口罩，服藥需規則 6～9 個月。' },
+      { en: 'Pleural Effusion', abbr: '無', zh: '肋膜積水', cat: '呼吸', tip: '患側呼吸音減弱、叩診呈濁音；執行胸腔穿刺放液（Thoracentesis）單次不超過 1000～1500 mL 防復張性肺水腫。' },
+      // 消化與肝膽胰 (10)
+      { en: 'Peptic Ulcer Disease', abbr: 'PUD', zh: '消化性潰瘍', cat: '消化', tip: '胃潰瘍常餐後痛、十二指腸潰瘍常飢餓或半夜痛；多與幽門螺旋桿菌或長期服用 NSAIDs 有關。' },
+      { en: 'Gastroesophageal Reflux Disease', abbr: 'GERD', zh: '胃食道逆流', cat: '消化', tip: '火燒心與酸液逆流；睡前 2～3 小時勿進食、床頭墊高 15～20 公分、避免咖啡因與高脂食物。' },
+      { en: 'Liver Cirrhosis', abbr: 'LC', zh: '肝硬化', cat: '消化', tip: '門脈高壓導致食道靜脈曲張、腹水與脾腫大；注意血氨升高引發肝性腦病變。' },
+      { en: 'Acute Pancreatitis', abbr: '無', zh: '急性胰臟炎', cat: '消化', tip: '上腹劇痛輻射至背部、血清澱粉酶（Amylase）與脂肪酶（Lipase）上升；急性期嚴格 NPO 並監測低血鈣。' },
+      { en: 'Acute Cholecystitis', abbr: '無', zh: '急性膽囊炎', cat: '消化', tip: '右上腹痛並出現墨菲氏徵象（Murphy’s sign）陽性（深吸氣按壓右上腹因疼痛中止吸氣），採低脂飲食。' },
+      { en: 'Acute Appendicitis', abbr: '無', zh: '急性闌尾炎', cat: '消化', tip: '疼痛由肚臍周圍轉移至右下腹麥氏點（McBurney’s point），反彈痛陽性；術前禁止熱敷與灌腸防破裂。' },
+      { en: 'Intestinal Obstruction', abbr: '無', zh: '腸阻塞', cat: '消化', tip: '腹痛、腹脹、嘔吐與停止排氣排便；機械性阻塞早期聽診呈高音調金屬腸音，置放 NG 管減壓。' },
+      { en: 'Hepatocellular Carcinoma', abbr: 'HCC', zh: '肝細胞癌（肝癌）', cat: '消化', tip: '台灣常見與 B、C 型肝炎及肝硬化相關，腫瘤標記為甲型胎兒蛋白（AFP）；血管栓塞術（TACE）後患肢平直 6～8 小時。' },
+      { en: 'Esophageal Varices', abbr: 'EV', zh: '食道靜脈曲張', cat: '消化', tip: '門脈高壓併發症，破裂時大口吐鮮血極易休克；使用止血劑（Terlipressin）與內視鏡結紮治療。' },
+      { en: 'Acute Gastroenteritis', abbr: 'AGE', zh: '急性腸胃炎', cat: '消化', tip: '嘔吐、腹瀉與腹部絞痛；照護重點為補充水分與電解質（口服電解質液 ORS），觀察皮膚彈性與尿量。' },
+      // 內分泌與泌尿 (8)
+      { en: 'Diabetes Mellitus', abbr: 'DM', zh: '糖尿病', cat: '內分泌', tip: '糖化血色素（HbA1c）反映近 2～3 個月平均血糖（正常 < 5.7%，糖尿病 ≥ 6.5%）；注意足部照護防病變。' },
+      { en: 'Diabetic Ketoacidosis', abbr: 'DKA', zh: '糖尿病酮酸中毒', cat: '內分泌', tip: '多見於第一型糖尿病，高血糖、酮酸血症與深快 Kussmaul 呼吸；優先輸注生理食鹽水與靜脈胰島素。' },
+      { en: 'Hyperthyroidism', abbr: '無', zh: '甲狀腺機能亢進', cat: '內分泌', tip: '心悸、怕熱多汗、手抖、體重減輕與突眼（葛瑞夫茲氏病）；避免含碘食物（海帶紫菜）與咖啡因。' },
+      { en: 'Hypothyroidism', abbr: '無', zh: '甲狀腺機能低下', cat: '內分泌', tip: '怕冷、疲倦嗜睡、體重增加、便秘與黏液性水腫；需終身服用甲狀腺素（Levothyroxine，早餐前空腹服）。' },
+      { en: 'Chronic Kidney Disease', abbr: 'CKD', zh: '慢性腎臟病', cat: '泌尿', tip: '依據 eGFR 分五期；衛教低蛋白、低鈉、低鉀、低磷飲食，並避免服用未經醫師開立之止痛藥與偏方。' },
+      { en: 'Acute Kidney Injury', abbr: 'AKI', zh: '急性腎損傷', cat: '泌尿', tip: '分腎前性（脫水休克，最常見）、腎因性與腎後性（結石阻塞）；密切監測 I/O 與高血鉀心律不整。' },
+      { en: 'Urinary Tract Infection', abbr: 'UTI', zh: '泌尿道感染', cat: '泌尿', tip: '頻尿、急尿、解尿灼熱痛與下腹痛；衛教每日喝水 2000～3000 mL（無水腫限制者）、勿憋尿、由前往後擦拭。' },
+      { en: 'Urolithiasis', abbr: '無', zh: '尿路結石', cat: '泌尿', tip: '突發性劇烈腎絞痛輻射至腹股溝與血尿；鼓勵多喝水（每日 3000 mL）與適度跳躍活動促進結石排出。' },
+      // 神經與骨科 (6)
+      { en: 'Cerebrovascular Accident', abbr: 'CVA', zh: '腦血管意外（腦中風）', cat: '神經骨科', tip: 'FAST 口訣辨識；缺血性中風發作 3～4.5 小時內經評估無出血可施打靜脈血栓溶解劑（rt-PA）。' },
+      { en: 'Parkinson’s Disease', abbr: 'PD', zh: '巴金森氏症', cat: '神經骨科', tip: '黑質多巴胺不足，四大特徵：靜止性震顫、肌肉僵硬、運動遲緩、姿勢不穩；服 Levodopa 避免高蛋白餐同服。' },
+      { en: 'Alzheimer’s Disease', abbr: 'AD', zh: '阿茲海默症', cat: '神經骨科', tip: '最常見失智症類型，大腦類澱粉蛋白沉積；維持規律作息、環境安全標示與懷舊治療。' },
+      { en: 'Epilepsy', abbr: '無', zh: '癲癇', cat: '神經骨科', tip: '大腦神經元異常放電；發作時側臥維持氣道暢通、保護頭部、記錄發作時間與型態，勿塞物入口。' },
+      { en: 'Osteoporosis', abbr: '無', zh: '骨質疏鬆症', cat: '神經骨科', tip: '骨密度 T 值 ≤ -2.5；補充鈣質與維生素 D、負重運動，預防跌倒導致髖部或脊椎壓迫性骨折。' },
+      { en: 'Herniated Intervertebral Disc', abbr: 'HIVD', zh: '椎間盤突出', cat: '神經骨科', tip: '常見腰椎 L4-L5 或 L5-S1 壓迫坐骨神經（直腿抬高試驗 SLR 陽性）；睡硬板床、避免彎腰提重物。' },
+      // 產科與兒科 (9)
+      { en: 'Preeclampsia', abbr: '無', zh: '子癇前症', cat: '產兒科', tip: '妊娠 20 週後高血壓＋蛋白尿；使用硫酸鎂（MgSO4）預防抽搐需監測呼吸、尿量與深部肌腱反射。' },
+      { en: 'Gestational Diabetes Mellitus', abbr: 'GDM', zh: '妊娠糖尿病', cat: '產兒科', tip: '妊娠 24～28 週篩檢；控制血糖預防巨嬰症、肩難產與新生兒出生後低血糖。' },
+      { en: 'Postpartum Hemorrhage', abbr: 'PPH', zh: '產後大出血', cat: '產兒科', tip: '自然產出血 > 500 mL 或剖腹產 > 1000 mL；最常見原因為子宮收縮乏力，優先排空膀胱並環狀按摩子宮底。' },
+      { en: 'Placenta Previa', abbr: '無', zh: '前置胎盤', cat: '產兒科', tip: '妊娠晚期無痛性鮮紅色陰道出血；嚴禁陰道內診，臥床休息並監測胎心音與出血量。' },
+      { en: 'Kawasaki Disease', abbr: 'KD', zh: '川崎氏症', cat: '產兒科', tip: '兒童全身性血管炎，持續高燒 ≥ 5 天、草莓舌、結膜炎與手腳脫皮；需追蹤心臟超音波防冠狀動脈瘤。' },
+      { en: 'Bronchiolitis', abbr: '無', zh: '急性細支氣管炎', cat: '產兒科', tip: '2 歲以下嬰幼兒常見，多由呼吸道融合病毒（RSV）引起；表現喘鳴與胸凹，給予濕化氧氣與拍痰。' },
+      { en: 'Intussusception', abbr: '無', zh: '腸套疊', cat: '產兒科', tip: '好發 6 個月～2 歲嬰幼兒，陣發性劇烈哭鬧屈腿、右上腹香腸樣腫塊與「草莓果醬樣大便」。' },
+      { en: 'Neonatal Jaundice', abbr: '無', zh: '新生兒黃疸', cat: '產兒科', tip: '照光治療時保護眼睛與會陰部、每 2 小時翻身一次、增加奶量促進膽紅素隨糞便排出。' },
+      { en: 'Febrile Seizure', abbr: '無', zh: '熱性痙攣', cat: '產兒科', tip: '多見於 6 個月至 5 歲兒童體溫快速上升時；側臥防嗆咳、勿塞物入口，安撫家長並適度退燒。' },
+      // 精神科 (4)
+      { en: 'Schizophrenia', abbr: '無', zh: '思覺失調症', cat: '精神科', tip: '正性症狀（幻聽、妄想、語無倫次）與負性症狀（情感平淡、社交退縮）；以現實感引導並建立治療性關係。' },
+      { en: 'Major Depressive Disorder', abbr: 'MDD', zh: '重度憂鬱症', cat: '精神科', tip: '持續情緒低落、失去興趣、無望感與睡眠食慾改變；優先評估自殺風險並注意服藥第 2～3 週體力恢復期。' },
+      { en: 'Bipolar Disorder', abbr: 'BD', zh: '雙極性情感疾患（躁鬱症）', cat: '精神科', tip: '躁期表現精力充沛、睡眠需求減少、意念飛躍與誇大；提供低刺激環境與高熱量手指食物（Finger food）。' },
+      { en: 'Delirium', abbr: '無', zh: '譫妄', cat: '精神科', tip: '急性發作且意識注意力波動（常夜間惡化），多由感染、藥物或電解質不平衡引起，矯正生理病因即可改善。' }
+    ];
+
+    const STUDENT_QUIZ_BANK = [
+      { id: 'sq1', q: '成人測量血壓時，若選用的壓脈帶「過窄」，測量出來的血壓值會如何變化？', opts: ['假性偏低', '假性偏高', '完全不受影響', '僅舒張壓偏低'], ans: 1, exp: '壓脈帶過窄（寬度小於上臂圍 40%）需要更高的充氣壓力才能阻斷動脈血流，因此會導致血壓讀數假性偏高。' },
+      { id: 'sq2', q: '下列哪一類病人測量脈搏時，必須完整測量滿 1 分鐘（心尖脈）？', opts: ['血壓正常的成年男性', '正在服用毛地黃（Digoxin）的病人', '剛做完健康檢查的學生', '體溫 36.8°C 的術後第 5 天病人'], ans: 1, exp: '服用毛地黃（Digoxin）可能引起心搏過緩或心律不整，給藥前必須聽診心尖脈滿 1 分鐘，成人若 < 60 次/分應暫停給藥並通知醫師。' },
+      { id: 'sq3', q: '發燒病人處於「寒顫期（體溫上升期）」時，下列哪項護理措施最恰當？', opts: ['立即給予冰枕及酒精拭浴', '減少被蓋並調低病房冷氣溫度', '給予保暖、加蓋被子並喝溫開水', '立即使用冷水擦澡降溫'], ans: 2, exp: '寒顫期是體溫調定點上升、周邊血管收縮產熱的階段，此時若用冰敷或冷拭浴會加劇寒顫與耗氧量，應先保暖並補充溫水。' },
+      { id: 'sq4', q: '關於給藥「三讀五對」，下列何者「不屬於」三讀的時機？', opts: ['從藥櫃取出藥瓶時', '倒出藥丸或抽藥前', '將藥瓶放回藥櫃或丟棄空瓶前', '病人吞下藥物後 30 分鐘'], ans: 3, exp: '三讀分別為：(1)從藥櫃拿取時、(2)倒藥或抽藥前、(3)將藥瓶放回藥櫃或丟棄空安瓿前。' },
+      { id: 'sq5', q: '下列哪種藥物劑型「絕對不可以」磨粉後經由鼻胃管灌食？', opts: ['一般維生素 B 群錠劑', '腸衣錠（EC）與持續釋放錠（SR/XR）', '醫師開立可磨粉之普通止痛錠', '一般氧化鎂錠劑'], ans: 1, exp: '腸衣錠（防胃酸破壞或防傷胃）與緩釋劑型（SR/XR）一旦磨粉會破壞控釋結構，導致藥物瞬間大量釋放引發中毒或失效。' },
+      { id: 'sq6', q: '成人執行肌肉注射（IM）時，為避免傷及坐骨神經，最優先選擇的注射部位為？', opts: ['背臀肌（Dorsogluteal）', '腹臀肌（Ventrogluteal）', '二頭肌', '前臂內側'], ans: 1, exp: '腹臀肌遠離大血管與坐骨神經，且皮下脂肪較薄，為成人肌肉注射最安全的首選部位。' },
+      { id: 'sq7', q: '開啟無菌包時，無菌面邊緣多少範圍內視為「有菌區」不可夾取？', opts: ['0.5 公分', '1.0 公分', '2.5 公分（1 吋）', '5.0 公分'], ans: 2, exp: '無菌面四周邊緣 2.5 公分（1 吋）以內皆視為污染區，器械與無菌物品應擺放於中央無菌區內。' },
+      { id: 'sq8', q: '照顧下列哪一種感染的病人後，必須使用「肥皂與清水濕洗手」，而不能只用酒精性乾洗手？', opts: ['一般泌尿道感染', '諾羅病毒（Norovirus）腸胃炎', '表淺皮膚擦傷', '高血壓控制不良'], ans: 1, exp: '酒精無法殺滅無套膜病毒（如諾羅病毒、腸病毒）與細菌芽孢（如困難梭狀芽孢桿菌），必須以肥皂濕洗手物理沖除。' },
+      { id: 'sq9', q: '執行鼻胃管灌食前後，應協助病人維持床頭抬高 30～45 度至少多久，以預防吸入性肺炎？', opts: ['5 分鐘', '10 分鐘', '30～60 分鐘', '不需抬高可直接平躺'], ans: 2, exp: '灌食後維持半坐臥 30～60 分鐘可利用重力促進胃排空，大幅降低胃食道逆流與吸入性肺炎風險。' },
+      { id: 'sq10', q: '留置導尿管（Foley）的水球（Balloon）必須注入下列哪一種溶液來固定？', opts: ['0.9% 生理食鹽水', '無菌蒸餾水（Sterile Water）', '75% 酒精', '自來水'], ans: 1, exp: '生理食鹽水中的氯化鈉乾燥後易形成結晶堵塞水球管腔，導致日後拔管時無法抽水，因此必須使用無菌蒸餾水。' },
+      { id: 'sq11', q: '慢性阻塞性肺病（COPD）病人住院給氧時，通常維持血氧飽合度（SpO2）在多少即可？', opts: ['100%', '98～100%', '88～92%', '75～80%'], ans: 2, exp: 'COPD 病人長期處於高二氧化碳狀態，主要靠低血氧刺激呼吸中樞，給氧維持 SpO2 88～92% 可避免高濃度氧抑制呼吸驅動力。' },
+      { id: 'sq12', q: '胸腔水下引流瓶（Chest Tube）照護中，下列何者為「正常通暢」的現象？', opts: ['水封瓶高度高於病人胸部', '水封管內液面隨病人吸氣吐氣上下波動（Tidaling）', '水封瓶內出現持續劇烈氣泡', '引流管打折緊閉'], ans: 1, exp: '水封管液面隨呼吸上下波動代表胸腔壓力傳導順暢；若完全停止波動可能是肺已完全擴張或管路阻塞。' },
+      { id: 'sq13', q: '庫欣氏三聯徵（Cushing’s Triad）是顱內壓升高（IICP）的晚期危急徵象，其表現為何？', opts: ['血壓下降、心跳加快、呼吸急促', '收縮壓上升（脈搏壓變寬）、心跳變慢、呼吸不規則', '體溫下降、瞳孔縮小、心跳加快', '收縮壓下降、心跳變慢、呼吸深快'], ans: 1, exp: 'IICP 晚期腦幹受壓迫時會出現收縮壓升高（脈搏壓變寬）、心搏過緩與呼吸不規則（庫欣氏三聯徵）。' },
+      { id: 'sq14', q: '糖尿病病人發生低血糖（血糖 52 mg/dL）且意識清醒時，依「15 法則」應如何處置？', opts: ['立即注射 10 單位速效胰島素', '給予 15 公克速效碳水化合物（如 120～150 mL 果汁），15 分鐘後重測血糖', '請病人多喝白開水並睡覺休息', '給予一塊高油脂炸雞排'], ans: 1, exp: '高油脂食物延緩胃排空會讓血糖上升太慢，意識清醒低血糖應先給 15g 單純糖類，15 分鐘後複檢血糖確認回升 > 70 mg/dL。' },
+      { id: 'sq15', q: '為右側乳癌接受腋下淋巴結廓清術後的病人測量血壓與抽血時，應選擇哪一側手臂？', opts: ['右側手臂（患側）', '左側手臂（健側）', '兩側都可以輪流', '直接綁在手術傷口上'], ans: 1, exp: '患側因淋巴結廓清導致淋巴回流受阻，禁止量血壓、抽血與打點滴以預防肢體淋巴水腫與蜂窩性組織炎。' },
+      { id: 'sq16', q: '產後大出血（PPH）最常見的原因為何？', opts: ['凝血功能異常', '子宮收縮乏力（Uterine Atony）', '羊水栓塞', '臍帶過短'], ans: 1, exp: '子宮收縮乏力佔產後大出血原因約 70～80%，發現子宮底軟且偏高時應先排空膀胱並環狀按摩子宮底。' },
+      { id: 'sq17', q: '子癇前症產婦靜脈輸注硫酸鎂（MgSO4）預防抽搐時，床旁必須準備哪一種解毒劑？', opts: ['Naloxone（Narcan）', '10% Calcium Gluconate（葡萄糖酸鈣）', 'Atropine', 'Vitamin K1'], ans: 1, exp: '鎂離子過高會抑制神經肌肉傳導導致呼吸抑制與深部肌腱反射消失，鈣離子可拮抗鎂離子毒性，故床旁需備 10% Calcium Gluconate。' },
+      { id: 'sq18', q: '兒童發生熱性痙攣（Febrile Seizure）正在全身抽搐時，下列處置何者「錯誤」？', opts: ['將病童側臥維持呼吸道通暢', '鬆開領口與過緊衣物', '強行撬開牙關塞入壓舌板防咬舌', '保護頭部避免撞傷並記錄發作時間'], ans: 2, exp: '痙攣發作時咬肌緊閉，強行塞入壓舌板或手指極易造成牙齒斷裂吸入呼吸道或咬傷急救者，應採側臥保護即可。' },
+      { id: 'sq19', q: '思覺失調症病人告訴護生：「牆壁裡的收音機一直罵我很沒用！」，最具治療性的回應為？', opts: ['「你不要亂想了，牆壁裡根本沒有收音機！」', '「真的嗎？它剛剛還罵了你什麼？」', '「我沒有聽到收音機的聲音，但我知道聽到這些話讓你覺得很難過。」', '「你這樣講會被關進保護室喔。」'], ans: 2, exp: '面對幻聽應秉持「不否定、不爭辯、不附和」原則，呈現真實感並同理病人情緒，再引導轉移注意力。' },
+      { id: 'sq20', q: '病人服用躁鬱症藥物鋰鹽（Lithium）期間，下列衛教指導何者正確？', opts: ['應嚴格採取無鹽飲食', '維持正常水分與鹽分攝取，出現嚴重腹瀉與粗大手抖需立即就醫', '覺得情緒穩定即可自行停藥', '可隨意大量服用利尿劑減重'], ans: 1, exp: '鋰鹽與鈉離子在腎小管競爭再吸收，低鈉或脫水會使鋰鹽再吸收增加而導致中毒；嚴重腹瀉與粗大手抖為早期中毒徵象。' },
+      { id: 'sq21', q: '醫囑開立「0.9% N/S 500 mL IVD run 6 hours」，若使用一般輸液套管（15 gtt/mL），每分鐘應調整為幾滴？', opts: ['15 滴/分', '21 滴/分', '42 滴/分', '83 滴/分'], ans: 1, exp: '計算公式：(500 mL × 15 gtt/mL) ÷ (6 hr × 60 min) = 7500 ÷ 360 ≈ 20.8 → 21 滴/分。' },
+      { id: 'sq22', q: '執行清潔縫合傷口無菌換藥時，無菌棉枝的擦拭方向應為何？', opts: ['由傷口外圍往傷口中心擦拭', '由傷口中心往外圍環狀擦拭，每支棉枝限擦一次', '同一支棉枝來回反覆擦拭省耗材', '直接用手套擦拭即可'], ans: 1, exp: '清潔縫合傷口屬於中心最乾淨、周圍皮膚菌落較多，因此必須遵循「由內往外（由清潔處往污染處）」單向擦拭原則。' },
+      { id: 'sq23', q: '前置胎盤（Placenta Previa）孕婦於妊娠 32 週出現無痛性鮮紅色陰道出血，下列哪項處置「絕對禁止」？', opts: ['監測生命徵象與胎心音', '建立大口徑靜脈管路', '執行陰道內診（PV）檢查子宮頸擴張程度', '計算衛生棉墊重量評估出血量'], ans: 2, exp: '前置胎盤覆蓋於子宮頸內口，執行陰道內診會直接觸碰剥離胎盤引發致命性大出血。' },
+      { id: 'sq24', q: '肺結核（TB）開放性病人入住負壓隔離病房時，護生進入病房前應配戴哪種口罩？', opts: ['一般活性碳口罩', '布口罩', '密合度測試合格之 N95 口罩', '不需要戴口罩'], ans: 2, exp: '肺結核經由空氣傳染（飛沫核 < 5 μm），進入負壓隔離病房必須配戴 N95 口罩並做好密合度檢點（Fit check）。' },
+      { id: 'sq25', q: '輸血開始後的前 15 分鐘內，最重要的護理措施為何？', opts: ['將滴速調至最快趕快輸完', '控制慢速（約 20～40 gtt/min）並密切觀察有無過敏或溶血輸血反應', '離開病房去幫其他病人量血壓', '在血袋中加入抗生素一起滴注'], ans: 1, exp: '急性溶血性輸血反應多發生在輸血開始後的前 15 分鐘內，因此前 15 分鐘需慢速輸注並密切觀察生命徵象與症狀。' }
+    ];
+
+    const MATCHING_TERMS_POOL = [
+      { id: 'm1', term: 'NPO', zh: '禁食（含水）' },
+      { id: 'm2', term: 'STAT', zh: '立即執行' },
+      { id: 'm3', term: 'PRN', zh: '需要時給予' },
+      { id: 'm4', term: 'Hypertension (HTN)', zh: '高血壓' },
+      { id: 'm5', term: 'Pneumonia (PNA)', zh: '肺炎' },
+      { id: 'm6', term: 'Diabetes Mellitus (DM)', zh: '糖尿病' },
+      { id: 'm7', term: 'Acute Myocardial Infarction', zh: '急性心肌梗塞' },
+      { id: 'm8', term: 'Heart Failure (HF)', zh: '心臟衰竭' },
+      { id: 'm9', term: 'Liver Cirrhosis', zh: '肝硬化' },
+      { id: 'm10', term: 'Acute Pancreatitis', zh: '急性胰臟炎' },
+      { id: 'm11', term: 'Preeclampsia', zh: '子癇前症' },
+      { id: 'm12', term: 'Kawasaki Disease', zh: '川崎氏症' },
+      { id: 'm13', term: 'Schizophrenia', zh: '思覺失調症' },
+      { id: 'm14', term: 'Delirium', zh: '譫妄' },
+      { id: 'm15', term: 'Urinary Tract Infection', zh: '泌尿道感染' },
+      { id: 'm16', term: 'Deep Vein Thrombosis', zh: '深層靜脈栓塞' },
+      { id: 'm17', term: 'Pneumothorax', zh: '氣胸' },
+      { id: 'm18', term: 'Anemia', zh: '貧血' },
+      { id: 'm19', term: 'Sepsis', zh: '敗血症' },
+      { id: 'm20', term: 'Intussusception', zh: '腸套疊' },
+      { id: 'm21', term: 'Osteoporosis', zh: '骨質疏鬆症' },
+      { id: 'm22', term: 'Atrial Fibrillation', zh: '心房顫動' },
+      { id: 'm23', term: 'Peptic Ulcer Disease', zh: '消化性潰瘍' },
+      { id: 'm24', term: 'Postpartum Hemorrhage', zh: '產後大出血' }
+    ];
+
+    // =========================================================================
+    // 3. NOVICE ZONE DATABASES (DEEP ANATOMY, CLINICAL KNOWLEDGE, SOP, QUIZ)
+    // =========================================================================
+    const NOVICE_ORGANS = [
+      {
+        id: 'heart',
+        name: '心臟（Heart）',
+        sub: '電氣傳導系統、Frank-Starling 定律與冠狀動脈灌流',
+        sections: [
+          {
+            heading: '電氣傳導與動作電位生理',
+            items: [
+              '正常節律由右心房上腔靜脈入口的竇房結（SA Node，60～100 次/分）發起，經結間徑傳至房室結（AV Node，延遲 0.1 秒讓心房充分收縮完成心室充血）。',
+              '續經希氏束（Bundle of His）→ 左右束支 → 柏金氏纖維（Purkinje Fibers）快速同步去極化心室肌；心肌細胞動作電位第 2 期（高原期）依賴鈣離子緩慢內流，決定心肌收縮力。'
+            ]
+          },
+          {
+            heading: '血液動力學與冠狀動脈灌流',
+            items: [
+              '心輸出量（CO）= 心跳速率（HR）× 心搏出量（SV），正常約 4～8 L/min；SV 受前負荷（Preload，遵循 Frank-Starling 定律）、後負荷（Afterload）與心肌收縮力調控。',
+              '冠狀動脈主要在「心室舒張期」獲得血液灌流！當心搏過速（HR > 130～150 次/分）時，舒張期大幅縮短，極易誘發心肌缺血與心絞痛。'
+            ]
+          }
+        ],
+        labs: ['Troponin-I（心肌受損最敏感指標，發作 3～4 小時上升、持續 7～10 天）', 'BNP / NT-proBNP（心室壁張力增加分泌，鑑別心因性與肺因性呼吸困難）', 'CK-MB（心肌梗塞後 24～48 小時回降，可用於偵測再梗塞）']
+      },
+      {
+        id: 'lung',
+        name: '肺部（Lungs）',
+        sub: '肺泡表面張力素、通氣/灌流比（V/Q）與血紅素解離曲線',
+        sections: [
+          {
+            heading: '氣體交換與肺泡穩定機制',
+            items: [
+              '第二型肺泡上皮細胞分泌「表面張力素（Surfactant）」，降低肺泡表面張力防止呼氣末期肺泡塌陷（肺擴張不全 Atelectasis）；早產兒缺乏易發生呼吸窘迫症候群（RDS）。',
+              '正常通氣／灌流比（V/Q Ratio）約為 0.8（肺泡通氣量 4 L/min ÷ 肺微血管血流 5 L/min）：死腔通氣（如肺栓塞，有通氣無血流，V/Q ↑）；分流（如肺炎肺塌陷，有血流無通氣，V/Q ↓）。'
+            ]
+          },
+          {
+            heading: '氧合血紅素解離曲線與波爾效應（Bohr Effect）',
+            items: [
+              '當組織代謝旺盛產生高 CO2、酸中毒（pH ↓）、體溫上升或 2,3-DPG 增加時，解離曲線「右移」，血紅素對氧親和力下降，促使氧氣更容易釋放給周邊缺氧組織（波爾效應）。',
+              '反之鹼中毒、低溫或一氧化碳中毒會使曲線「左移」，氧氣緊抓血紅素不放，即便 SpO2 看似正常，組織仍可能嚴重缺氧。'
+            ]
+          }
+        ],
+        labs: ['ABG 正常值：pH 7.35～7.45、PaCO2 35～45 mmHg、PaO2 80～100 mmHg、HCO3- 22～26 mEq/L', 'PaO2/FiO2 比值（P/F ratio）：正常 > 400 mmHg，≤ 300 符合 ARDS 診斷標準']
+      },
+      {
+        id: 'brain',
+        name: '腦部（Brain）',
+        sub: '威利氏環侧支循環、血腦屏障（BBB）與腦灌流壓（CPP）',
+        sections: [
+          {
+            heading: '腦血管解剖與自動調節機制',
+            items: [
+              '大腦由前循環（內頸動脈分出大腦前、中動脈）與後循環（椎動脈匯合成基底動脈分出大腦後動脈）在腦底吻合成「威利氏環（Circle of Willis）」，提供重要的侧支代償循環。',
+              '大腦中動脈（MCA）梗塞最常見，表現對側偏癱（上肢與臉部較下肢嚴重）、同側偏盲與優勢半球（多為左側）失語症。'
+            ]
+          },
+          {
+            heading: 'Monro-Kellie 學說與腦灌流壓（CPP）',
+            items: [
+              '顱腔容積固定（腦組織 80% + 腦脊髓液 10% + 血液 10%），任一成分增加需靠另兩者代償排出，超過代償極限即發生顱內壓升高（IICP，正常 5～15 mmHg）。',
+              '腦灌流壓（CPP）= 平均動脈壓（MAP）− 顱內壓（ICP），臨床需維持 CPP ≥ 60～70 mmHg；若 CPP < 50 mmHg 將導致嚴重腦缺血壞死。'
+            ]
+          }
+        ],
+        labs: ['CPP = MAP - ICP（目標維持 ≥ 60 mmHg）', '滲透壓利尿劑 Mannitol 使用時需監測血清滲透壓（< 320 mOsm/kg）與電解質']
+      },
+      {
+        id: 'liver',
+        name: '肝臟（Liver）',
+        sub: '雙重血液供應、首渡效應、凝血因子合成與尿素循環',
+        sections: [
+          {
+            heading: '肝小葉微循環與首渡效應（First-Pass Effect）',
+            items: [
+              '肝臟擁有雙重血供：門靜脈（佔 75%，來自腸胃道富含營養與毒素的靜脈血）與肝動脈（佔 25%，提供含氧血），匯流於肝竇（Sinusoids）經庫弗氏細胞（Kupffer cells）吞噬細菌後入肝靜脈。',
+              '口服藥物經門靜脈進入肝臟先被酵素（CYP450）代謝部分比例才進入全身循環即為「首渡效應」；肝硬化時首渡效應下降，經肝代謝藥物極易蓄積中毒。'
+            ]
+          },
+          {
+            heading: '合成與解毒核心生理',
+            items: [
+              '肝臟負責合成白蛋白（Albumin，維持血漿膠體滲透壓，缺乏會造成腹水與水腫）及絕大部分凝血因子（第 I、II、V、VII、IX、X 因子，其中 II、VII、IX、X 依賴維生素 K）。',
+              '蛋白質代謝產生的毒性「氨（Ammonia）」需在肝臟經尿素循環轉化為無毒尿素由腎排出；肝衰竭時高血氨穿過血腦屏障誘發肝性腦病變。'
+            ]
+          }
+        ],
+        labs: ['Albumin 正常 3.5～5.0 g/dL（半衰期約 20 天，反映慢性營養與肝合成功能）', 'PT / INR 延長（肝合成功能衰竭早期敏感指標）', 'Ammonia 正常 < 60～80 μg/dL']
+      },
+      {
+        id: 'kidney',
+        name: '腎臟（Kidneys）',
+        sub: '腎絲球過濾率（GFR）、亨利氏環逆流倍增與 RAAS / EPO 內分泌',
+        sections: [
+          {
+            heading: '腎元濃縮機制與腎絲球自動調節',
+            items: [
+              '近曲小管（PCT）再吸收約 65～70% 的水、鈉、葡萄糖與胺基酸；亨利氏環（Loop of Henle）透過降支透水、升支粗段主動運輸 Na+/K+/2Cl- 建立髓質高滲透壓梯度（逆流倍增機制），配合遠曲小管與集尿管在抗利尿激素（ADH）調控下濃縮尿液。',
+              '腎絲球過濾率（GFR，正常 90～120 mL/min）在 MAP 80～180 mmHg 範圍內可透過入球與出球小動脈舒縮維持穩定；NSAIDs 抑制前列腺素使入球小動脈收縮、ACEI/ARB 使出球小動脈擴張，合併脫水時極易引發腎前性 AKI。'
+            ]
+          },
+          {
+            heading: '內分泌與酸鹼恆定功能',
+            items: [
+              '腎臟分泌腎素（Renin）啟動 RAAS 調控血壓與血鉀、分泌紅血球生成素（EPO）刺激骨髓造血，並將維生素 D 活化為 Calcitriol（1,25-(OH)2D3）促進腸道吸收鈣質。',
+              '腎臟藉由排泄氫離子（H+）與再吸收／生成碳酸氫根（HCO3-）進行慢性酸鹼代償。'
+            ]
+          }
+        ],
+        labs: ['eGFR（< 60 mL/min/1.73m² 持續 3 個月以上即為慢性腎臟病 CKD）', 'BUN / Cr 比值（> 20:1 常提示脫水腎前性氮血症或上消化道出血）', '血清鉀（3.5～5.0 mEq/L）、磷（2.5～4.5 mg/dL）、鈣（8.5～10.5 mg/dL）']
+      },
+      {
+        id: 'gi',
+        name: '消化系統（GI Tract）',
+        sub: '胃壁細胞內在因子、腸道神經系統（ENS）與腸腦軸線',
+        sections: [
+          {
+            heading: '胃腺分泌細胞與消化激素調控',
+            items: [
+              '胃底與胃體部腺體包含：壁細胞（Parietal cells，分泌鹽酸 HCl 與「內在因子 Intrinsic Factor」，為迴腸末端吸收維生素 B12 必需，全胃切除者需終身肌肉注射 B12）、主細胞（Chief cells，分泌胃蛋白酶原）與 G 細胞（分泌胃泌素 Gastrin）。',
+              '酸性食糜進入十二指腸刺激分泌「胰泌素（Secretin，促進胰臟分泌富含 HCO3- 鹼性液中和胃酸）」與「膽囊收縮素（CCK，刺激膽囊收縮排膽汁與胰酶分泌）」。'
+            ]
+          },
+          {
+            heading: '腸道神經系統（第二大腦）與腸腦軸線',
+            items: [
+              '腸壁肌層間神經叢（Auerbach’s plexus，控制腸道蠕動）與黏膜下神經叢（Meissner’s plexus，控制腺體分泌與血流）構成獨立的腸道神經系統（ENS），並透過迷走神經與中樞雙向溝通（腸腦軸）。',
+              '全身約 90% 的血清素（Serotonin, 5-HT）由腸道嗜鉻細胞製造，解釋了為何壓力焦慮會誘發腸躁症（IBS）腹瀉或便秘。'
+            ]
+          }
+        ],
+        labs: ['Amylase（急性胰臟炎發作 2～12 小時上升）、Lipase（專一性更高且持續 7～14 天）', '糞便潛血（FOBT / iFOBT，大腸直腸癌篩檢重要指標）']
+      }
+    ];
+
+    const NOVICE_HEALTH_TIPS = [
+      {
+        title: '危急電解質異常與心電圖速查（K+ / Na+ / Ca2+）',
+        tag: '高警訊生理指標',
+        content: '• 高血鉀（K+ > 5.0 mEq/L，危急值 ≥ 6.0）：心電圖出現高尖對稱 T 波、PR 延長、QRS 變寬（正弦波）。緊急處置口訣「C BIG K Drop」：10% Calcium Gluconate（穩定心肌膜電位，不降血鉀）、Sodium Bicarbonate、Insulin + D50W（促鉀入細胞）、Kayexalate 降鉀粉或血液透析。\n• 低血鈉（Na+ < 135 mEq/L）：急性嚴重低血鈉（< 120）可引起腦水腫抽搐，但使用 3% 高張食鹽水矯正速度「24 小時內不可超過 8～10 mEq/L」，防滲透性去髓鞘症候群（ODS）。\n• 低血鈣（Ca2+ < 8.5 mg/dL）：評估 Chvostek’s sign（輕敲耳前面神經臉頰抽搐）與 Trousseau’s sign（血壓計加壓上臂誘發助產士手痙攣），EKG 可見 QT 間期延長。'
+      },
+      {
+        title: '針扎與血液體液暴觸標準處置流程（PEP）',
+        tag: '職業安全防護',
+        content: '1. 立即處置（黃金 1 分鐘）：切勿用力擠壓傷口（會造成微血管破裂加速病毒進入循環），立即以流動清水及肥皂清洗傷口 5～10 分鐘；若黏膜噴濺則以大量生理食鹽水或清水沖洗 15 分鐘。\n2. 通報與追蹤：立即向單位護理長／學姊報備，填寫針扎異常事件通報單並至感控門診抽血檢驗來源病人與醫護人員的 HBV（B 肝）、HCV（C 肝）、HIV 與梅毒血清指標。\n3. 暴露後預防性投藥（PEP）：若來源病人為 HIV 陽性，應在暴露後「黃金 2 小時內（最遲不超過 72 小時）」開始服用抗反轉錄病毒預防藥物連續 28 天；若為 B 肝表面抗原陽性且醫護人員無抗體，需於 24 小時內施打 HBIG 與 B 肝疫苗。'
+      },
+      {
+        title: '高警訊藥物（PINCH）臨床雙重核對規範',
+        tag: '用藥安全實務',
+        content: '• P（Potassium 鉀離子製劑）：KCl 必須稀釋後緩慢輸注，周邊靜脈濃度建議 ≤ 40 mEq/L、輸注速率 ≤ 10 mEq/hr（高濃度需經 CVC 並接心電圖監測），嚴禁直接 IV Push。\n• I（Insulin 胰島素）：使用專用胰島素空針（Unit 單位），嚴禁以「U」縮寫書寫醫囑（易誤看成 0 導致 10 倍過量），開瓶後室溫保存 28 天並標註開封日。\n• N（Narcotics 管制麻醉止痛藥）：Morphine、Fentanyl 給藥前需確認呼吸速率（< 12 次/分暫停並通知醫師），餘藥需雙人見證銷毀並登錄管制藥品簿。\n• C（Chemotherapy 化療藥物）：配製與拔針需配戴雙層手套與防護衣，若發生外滲（Extravasation）立即停止輸注並依藥物特性冷敷或熱敷與給予解毒劑。\n• H（Heparin 肝素與抗凝血劑）：靜脈幫浦輸注需每 6 小時追蹤 aPTT 調整流速，並觀察牙齦出血、黑便及血小板下降（HIT 肝素誘發血小板低下症）。'
+      },
+      {
+        title: '嚴重低血糖（意識不清）靜脈給藥處置',
+        tag: '急症處置',
+        content: '• 當病人血糖 < 70 mg/dL 且已出現意識嗜睡、無法吞嚥或昏迷時，嚴禁強行灌食糖水（極易造成嗆咳吸入性肺炎）。\n• 確認靜脈留置針通暢後，遵醫囑緩慢靜脈推注「50% 葡萄糖水（D50W）20～40 mL」（高滲透壓溶液，推注時務必確認無滲漏防組織壞死）；若無靜脈管路則給予 Glucagon（升糖素）1 mg 肌肉或皮下注射。\n• 給藥後 15 分鐘複檢血糖，待意識完全清醒後再給予複合性碳水化合物加蛋白質（如蘇打餅乾配牛奶）防止再度低血糖。'
+      }
+    ];
+
+    const NOVICE_CLINICAL_CARE = [
+      {
+        title: 'ISBAR 結構化臨床交班規範與實戰範例',
+        badge: '醫療團隊溝通',
+        steps: [
+          'I（Introduction 自我介紹與病人辨識）：「學姊／李醫師您好，我是 7A 病房護理師王小明，要向您報告 705-2 床張大明先生（病歷號 123456）的狀況。」',
+          'S（Situation 目前情況）：「病人主訴突發性胸悶冒冷汗 15 分鐘，目前血壓掉到 86/52 mmHg、心跳 118 次/分、SpO2 90%。」',
+          'B（Background 重要背景）：「病人 68 歲，有高血壓、糖尿病與冠狀動脈心臟病史，昨天因不穩定心絞痛入院，目前正使用 NTG 貼片。」',
+          'A（Assessment 專業評估）：「我剛幫病人完成 12 導程心電圖，顯示 V1～V4 導程 ST 段明顯上升，皮膚濕冷、雙肺底有細微囉音，懷疑急性前壁心肌梗塞合併心因性休克。」',
+          'R（Recommendation 建議與請求）：「已先給予氧氣鼻導管 4 L/min、床頭抬高 30 度並暫停降壓藥，請醫師立即前來床邊評估是否啟動緊急心導管（PCI）與開立醫囑。」'
+        ]
+      },
+      {
+        title: '敗血症黃金 1 小時組合式照護（Sepsis Hour-1 Bundle）',
+        badge: '重症早期辨識',
+        steps: [
+          '測量血中乳酸（Lactate Level）：若初始乳酸 > 2 mmol/L，需在 2～4 小時內再次追蹤評估組織灌流改善情形。',
+          '抽血培養（Blood Cultures）：務必在「給予廣效性抗生素之前」完成兩套（不同部位）血液培養採檢，但採檢不可延誤抗生素給藥超過 45 分鐘。',
+          '施打廣效性靜脈抗生素（Broad-Spectrum Antibiotics）：於辨識敗血症後 1 小時內儘速靜脈滴注第一劑抗生素。',
+          '快速輸注晶體溶液（Fluid Resuscitation）：若病人出現低血壓或乳酸 ≥ 4 mmol/L，立即給予 30 mL/kg 平衡晶體溶液（如 0.9% N/S 或 L/R）快速輸注。',
+          '使用升壓劑（Vasopressors）：若輸液復甦後仍持續低血壓，啟用 Norepinephrine（Levophed）維持平均動脈壓 MAP ≥ 65 mmHg。'
+        ]
+      },
+      {
+        title: '住院病人跌倒發生時之標準處置 SOP',
+        badge: '病人安全通報',
+        steps: [
+          '保持冷靜並立即評估意識與生命徵象：切勿在未評估前急著把病人拉起來！先檢查意識（GCS）、呼吸脈搏與血壓。',
+          '評估有無頭部撞擊或骨折徵象：檢查頭皮有無血腫撕裂傷、瞳孔對光反應，以及四肢有無變形、劇痛或縮短外旋（懷疑髖部骨折時嚴禁隨意搬動）。',
+          '安全協助移位與緊急處置：確認無脊椎或長骨骨折後，與其他人員協力將病人安全扶回床上，若有傷口立即加壓止血包紮並通知值班醫師診視（必要時安排頭部 CT 或 X 光）。',
+          '密集神經學追蹤與異常事件通報：跌倒後 24 小時內需密集追蹤意識、瞳孔與生命徵象（防延遲性硬腦膜下出血），完成護理紀錄與院內病人安全異常事件通報。'
+        ]
+      },
+      {
+        title: '術後突發呼吸困難（SpO2 < 90%）床邊快速評估',
+        badge: '臨床急症應變',
+        steps: [
+          '擺位與給氧：立即協助病人採高坐臥（Fowler’s position）降低橫膈膜壓力，給予適當流量氧氣並接上連續血氧與心電圖監測。',
+          '快速身體評估（Look-Listen-Feel）：觀察呼吸輔助肌使用、氣管是否偏移；聽診雙側肺音（囉音可能為肺水腫/肺炎、喘鳴音為支氣管痙攣、單側呼吸音消失警惕氣胸或大量肋膜積水）。',
+          '檢視管路與引流：確認胸管、鼻胃管或氣切管是否滑脫扭曲阻塞，檢視術後引流量與近期輸入輸出量（I/O）是否體液過負荷。',
+          '備妥急救用物並 ISBAR 報告醫師：床旁備妥抽痰設備與急救車，攜帶最新生命徵象、ABG 與胸腔聽診結果向醫師回報。'
+        ]
+      }
+    ];
+
+    const NOVICE_QUIZ_BANK = [
+      { id: 'nq1', q: '高血鉀（K+ 6.5 mEq/L）合併心電圖 QRS 變寬時，首選靜脈注射「10% Calcium Gluconate」的主要機轉為何？', opts: ['促進腎臟快速排泄鉀離子', '將細胞外鉀離子趕入細胞內', '直接拮抗鉀離子對心肌細胞膜的毒性、穩定膜電位（但不降低血鉀濃度）', '與腸道鉀離子結合排出體外'], ans: 2, exp: 'Calcium Gluconate 在 1～3 分鐘內即可提高心肌閾電位、預防心室顫動，但完全不會降低血清鉀濃度，仍需搭配 Insulin+D50W 與降鉀樹脂/透析。' },
+      { id: 'nq2', q: '某重症病人血壓為 82/46 mmHg，其平均動脈壓（MAP）約為多少？是否達到器官灌流基本目標？', opts: ['58 mmHg；未達 ≥ 65 mmHg 目標', '64 mmHg；已達目標', '70 mmHg；已達目標', '36 mmHg；嚴重過高'], ans: 0, exp: 'MAP = (82 + 2×46) ÷ 3 = 174 ÷ 3 = 58 mmHg，低於 65 mmHg 的重要器官灌流最低標準，需評估低血壓原因。' },
+      { id: 'nq3', q: '敗血症黃金 1 小時組合式照護（Hour-1 Bundle）中，抽血培養（Blood Culture）與給予廣效抗生素的正確順序為何？', opts: ['先給完抗生素 2 小時後再抽血培養', '先採集兩套血培養後，於 1 小時內儘速靜脈給予廣效抗生素', '只需抽一套靜脈血即可，不需厭氧瓶', '等 3 天後細菌培養報告出來再給第一劑抗生素'], ans: 1, exp: '先抽血培養可避免抗生素抑制細菌生長導致偽陰性，但採檢不可延誤抗生素給藥（需在辨識敗血症 1 小時內給藥）。' },
+      { id: 'nq4', q: '冠狀動脈主要在心動週期的哪一個階段獲得血液灌流？因此何種情況最易誘發心肌缺血？', opts: ['心室等容收縮期；心搏過緩', '心室舒張期；嚴重心搏過速（舒張期縮短）', '心房收縮期；血壓正常', '心室快速射血期；體溫偏低'], ans: 1, exp: '心室收縮時心肌擠壓冠狀動脈分支，因此 70～80% 冠狀動脈血流發生在心室舒張期；心跳過快會大幅壓縮舒張時間。' },
+      { id: 'nq5', q: '某病人動脈血氣體（ABG）為：pH 7.28、PaCO2 58 mmHg、HCO3- 26 mEq/L，此判讀結果為何？', opts: ['未代償性呼吸性酸中毒', '完全代償性代謝性酸中毒', '未代償性呼吸性鹼中毒', '混合性代謝性鹼中毒'], ans: 0, exp: 'pH < 7.35 為酸中毒，PaCO2 > 45 mmHg 為呼吸性原因，而 HCO3- 仍在正常範圍（22～26）尚未啟動腎臟代償，故為未代償性呼吸性酸中毒。' },
+      { id: 'nq6', q: '顱內壓監測病人 MAP 為 75 mmHg、ICP 為 22 mmHg，其腦灌流壓（CPP）為何？臨床意義為何？', opts: ['97 mmHg；腦灌流過高', '53 mmHg；低於 60 mmHg 目標，有腦缺血風險', '75 mmHg；完全正常', '22 mmHg；不需處理'], ans: 1, exp: 'CPP = MAP - ICP = 75 - 22 = 53 mmHg，低於臨床建議維持的 60～70 mmHg，需降腦壓或適當維持血壓以防腦缺血。' },
+      { id: 'nq7', q: '臨床發生針扎事件（疑似暴觸 HBV/HCV/HIV 血液）時，第一時間傷口處置何者正確？', opts: ['用力擠壓傷口直到擠出大量鮮血', '以流動清水與肥皂清洗傷口 5～10 分鐘，切勿用力擠壓', '直接用 100% 漂白水浸泡傷口', '貼上 OK 蹦下班後再說'], ans: 1, exp: '用力擠壓會使局部微血管破裂、增加病毒進入血液循環的機會；應立即流動水肥皂清洗並向單位通報啟動 PEP 評估。' },
+      { id: 'nq8', q: '病人使用 Heparin 靜脈幫浦輸注治療肺栓塞，追蹤 aPTT 為 115 秒（正常對照 30 秒，目標 50～75 秒），且發現牙齦滲血，此時最優先處置為？', opts: ['調快 Heparin 幫浦流速', '暫停 Heparin 輸注並立即通知醫師，必要時備妥拮抗劑 Protamine Sulfate', '給予 Vitamin K1 口服', '改用 Warfarin 雙倍劑量'], ans: 1, exp: 'aPTT 超過治療目標上限且出現出血徵象代表抗凝血過度，需立即暫停輸注並通知醫師評估減量或給予 Protamine Sulfate。' },
+      { id: 'nq9', q: '當周邊組織發生酸中毒（pH 下降）、高碳酸血症（PaCO2 上升）與發燒時，氧合血紅素解離曲線會如何移動（波爾效應）？', opts: ['向左移動，血紅素緊抓氧氣不釋放', '向右移動，血紅素對氧親和力下降，促進氧氣釋放給缺氧組織', '完全不移動', '變成直線關係'], ans: 1, exp: '波爾效應（Bohr Effect）指出酸中毒、高溫與高 CO2 使曲線右移，讓血紅素在周邊代謝旺盛的缺氧組織更容易卸下氧氣。' },
+      { id: 'nq10', q: '急性嚴重低血鈉（Na+ 116 mEq/L）使用 3% 高張食鹽水矯正時，24 小時內血鈉上升幅度應限制在多少以內？', opts: ['不超過 8～10 mEq/L（防滲透性去髓鞘症候群 ODS）', '至少上升 25 mEq/L', '必須在 2 小時內升回 140 mEq/L', '無任何速度限制'], ans: 0, exp: '過快矯正慢性或嚴重低血鈉會使腦細胞快速脫水，引發不可逆的橋腦中央髓鞘溶解症（ODS），造成四肢癱瘓與閉鎖症候群。' },
+      { id: 'nq11', q: 'ISBAR 結構化交班中，字母「A（Assessment）」應包含下列哪項內容？', opts: ['病人的床號與年齡', '護理師根據主客觀評估所做的問題判斷與嚴重度分析', '病人的住院日期與過去手術史', '希望醫師開立的具體處置建議'], ans: 1, exp: 'A（Assessment）為專業評估與判讀（例如：懷疑急性心肌梗塞或敗血性休克），R（Recommendation）才是請求與建議。' },
+      { id: 'nq12', q: '肝硬化末期病人發生肝性腦病變（Hepatic Encephalopathy），醫囑給予 Lactulose 的主要作用機轉為何？', opts: ['直接殺死肝臟病毒', '酸化腸道環境將 NH3 轉為不易吸收的 NH4+ 並促進排便，降低血中氨濃度', '補充肝臟合成白蛋白', '抑制胃酸分泌'], ans: 1, exp: 'Lactulose 在結腸被細菌分解產生有機酸，降低腸道 pH 值使氨離子化（NH4+）隨糞便排出，目標為每日解軟便 2～3 次。' },
+      { id: 'nq13', q: '住院病人不慎在浴室滑倒，護理人員趕到現場的第一個動作應為何？', opts: ['立刻單手把病人拉起來走回病床', '先評估意識狀態、生命徵象與有無頭部撞擊或骨折徵象，切勿急著搬動', '先回護理站寫異常事件單', '責備病人為何不按呼叫鈴'], ans: 1, exp: '跌倒後未確認有無頸椎或髖部骨折前強行拉起可能造成二次嚴重傷害，必須先原地評估意識、生命徵象與外傷。' },
+      { id: 'nq14', q: '急性呼吸窘迫症候群（ARDS）病人使用呼吸器時，為減少呼吸器相關肺損傷（VALI），通常採用何種通氣策略？', opts: ['高潮氣容積（12～15 mL/kg）不加 PEEP', '低潮氣容積（6 mL/kg 理想體重）搭配適當吐氣末正壓（PEEP）', '純氧 100% 連續使用 7 天', '完全關閉警報聲'], ans: 1, exp: '肺保護通氣策略（低潮氣容積 6 mL/kg PBW + 適當 PEEP）可避免肺泡過度撐開（容積傷）與反覆塌陷張開（塌陷傷）。' },
+      { id: 'nq15', q: '全胃切除術後的病人需要終身定期肌肉注射維生素 B12，其生理學原因為何？', opts: ['胃部負責儲存所有脂溶性維生素', '胃壁細胞分泌的「內在因子（Intrinsic Factor）」缺乏，導致迴腸末端無法吸收維生素 B12', '大腸細菌不再製造維生素 B12', '胰臟停止分泌澱粉酶'], ans: 1, exp: '維生素 B12 必須先與胃壁細胞分泌的內在因子結合，才能在迴腸末端被受體吸收，缺乏會造成惡性貧血與周邊神經病變。' },
+      { id: 'nq16', q: '若來源病人為 HIV 陽性，醫護人員發生高風險針扎暴露後，最理想的暴露後預防性投藥（PEP）啟動時間為？', opts: ['暴露後 2 小時內（最遲不超過 72 小時）', '暴露後 1 週內', '暴露後 1 個月等抗體轉陽再吃', '不需服藥只需多喝水'], ans: 0, exp: 'HIV 暴露後預防性投藥（PEP）越早啟動效果越好，黃金時間為 2 小時內，超過 72 小時則預防效果大幅下降。' },
+      { id: 'nq17', q: '高警訊藥物（PINCH）中的「H」代表高警訊抗凝血劑（如 Heparin），下列哪項藥物也屬於臨床需雙重核對的高警訊抗凝血劑？', opts: ['Acetaminophen', 'Warfarin（Coumadin）', 'Oxide Magnesium（MgO）', 'Famotidine'], ans: 1, exp: 'Warfarin 治療窗狹窄且易受食物（含維生素 K 綠色蔬菜）與藥物交互作用影響，屬高警訊抗凝血劑，需定期追蹤 PT/INR。' },
+      { id: 'nq18', q: '慢性腎臟病（CKD）病人常出現腎性貧血與腎性骨病變，分別與腎臟缺乏哪兩項功能直接相關？', opts: ['缺乏胃泌素與胰島素', '缺乏紅血球生成素（EPO）分泌與維生素 D 活化（Calcitriol）', '缺乏膽汁分泌與白蛋白合成', '缺乏甲狀腺素與腎上腺素'], ans: 1, exp: '腎皮質間質細胞分泌 EPO 刺激骨髓造血，近曲小管將維生素 D 羥化為活性形式促進腸道鈣吸收，腎衰竭時兩者皆下降。' },
+      { id: 'nq19', q: '大腦中動脈（MCA）發生急性缺血性梗塞時，最典型的臨床神經學缺損表現為？', opts: ['雙下肢對稱性癱瘓', '對側臉部與上肢偏癱（重於下肢）、對側感覺喪失及優勢半球失語症', '僅出現耳鳴與眩暈', '雙側瞳孔針尖樣縮小'], ans: 1, exp: '大腦中動脈供應大腦外側皮質（掌管臉部與上肢運動感覺區及語言區），梗塞時臉部與上肢無力比下肢明顯。' },
+      { id: 'nq20', q: '低血糖意識不清（無法吞嚥）的住院病人，確立靜脈管路通暢後，最優先的急救給藥處置為何？', opts: ['從鼻胃管灌入 200 mL 柳橙汁', '緩慢靜脈推注 50% 葡萄糖水（D50W）20～40 mL 並於 15 分鐘後重測血糖', '給予 10 單位 Regular Insulin 皮下注射', '讓病人平躺觀察 2 小時'], ans: 1, exp: '意識不清者禁由口餵食防嗆咳，應直接由靜脈推注高濃度 D50W 快速提升血糖，並於 15 分鐘後追蹤血糖值。' },
+      { id: 'nq21', q: '術後病人主訴「每次深呼吸或咳嗽時右胸像被刀割一樣刺痛（肋膜性胸痛）」，且心跳 124 次/分、SpO2 87%，最應優先警惕何種致命併發症？', opts: ['單純術後傷口正常疼痛', '急性肺栓塞（Pulmonary Embolism）', '急性胃炎', '腕隧道症候群'], ans: 1, exp: '術後臥床靜脈血流滯留易形成 DVT，血栓脫落塞住肺動脈即引發肺栓塞，典型表現為突發呼吸困難、肋膜性胸痛、心搏過速與低血氧。' },
+      { id: 'nq22', q: '使用 Norepinephrine（Levophed）升壓劑治療敗血性休克時，下列護理監測何者最關鍵？', opts: ['可由手背細小靜脈長期輸注不需巡視', '優先經由中心靜脈導管（CVC）輸注，嚴防藥液滲漏造成嚴重周邊組織缺血壞死', '血壓一旦升至 100/60 mmHg 就直接關掉幫浦', '可與鹼性藥物 Sodium Bicarbonate 同管路混合'], ans: 1, exp: 'Norepinephrine 為強效 α1 血管收縮劑，周邊滲漏會造成劇烈血管收縮與皮膚壞死（解毒劑為 Phentolamine 局部浸潤），應經 CVC 輸注並逐步調降。' },
+      { id: 'nq23', q: '為懷疑自發性細菌性腹膜炎或急性細菌性腦膜炎病人執行腰椎穿刺後，協助病人平躺 4～6 小時的主要目的為何？', opts: ['促進下肢血液循環', '預防腦脊髓液從硬腦膜穿刺孔滲漏引起「腰椎穿刺後頭痛」', '增加肺活量', '防止胃食道逆流'], ans: 1, exp: '腰椎穿刺後平躺（不墊枕頭或低枕）可降低腰部硬膜囊靜水壓，減少腦脊髓液滲漏導致的站立性劇烈頭痛。' },
+      { id: 'nq24', q: '關於休克代償期（Compensatory Stage）的早期生理變化，下列哪項指標「最先」出現異常？', opts: ['收縮壓大幅下降至 70 mmHg 以下', '交感神經興奮導致「心搏過速（HR ↑）」與脈搏壓變窄（舒張壓微升）', '無尿且瞳孔放大無光反射', '皮膚潮紅溫暖'], ans: 1, exp: '休克早期身體透過交感神經釋放兒茶酚胺收縮周邊血管並加快心跳來維持心輸出量，因此血壓在代償期仍可維持正常，心搏過速是最早警訊。' },
+      { id: 'nq25', q: '在沒有任何人工血管或心臟節律器幹擾下，正常心電圖中代表「心室去極化」的波形為何？', opts: ['P 波', 'PR 間期', 'QRS 複合波（正常時間 < 0.12 秒）', 'T 波'], ans: 2, exp: 'P 波代表心房去極化，QRS 複合波代表心室去極化，T 波代表心室再極化。' }
+    ];
+
+    // =========================================================================
+    // 4. CORE NAVIGATION, DUAL-ENTRY LANDING & CHROME VISIBILITY
+    // =========================================================================
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const text = document.getElementById('toast-text');
+      if (!box || !text) return;
+      text.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-2');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 2400);
+    }
+
+    function enterZone(zoneName) {
+      state.screen = 'zone';
+      state.zone = zoneName;
+      state.view = 'dashboard';
+      state.subDetail = null;
+      render();
+      const main = document.getElementById('main-content');
+      if (main) main.scrollTop = 0;
+    }
+
+    function returnToLanding() {
+      state.screen = 'landing';
+      state.subDetail = null;
+      render();
+      const main = document.getElementById('main-content');
+      if (main) main.scrollTop = 0;
+    }
+
+    function switchOtherZone() {
+      const nextZone = state.zone === 'student' ? 'novice' : 'student';
+      state.zone = nextZone;
+      state.view = 'dashboard';
+      state.subDetail = null;
+      showToast(nextZone === 'student' ? '已切換至：護生區 🩺' : '已切換至：新手區 🌱');
+      render();
+      const main = document.getElementById('main-content');
+      if (main) main.scrollTop = 0;
+    }
+
+    function handleBottomNavTap(targetView) {
+      const now = Date.now();
+      const isDoubleTap = state.lastNavTapTarget === targetView && (now - state.lastNavTapTime) < 360;
+      state.lastNavTapTarget = targetView;
+      state.lastNavTapTime = now;
+
+      if (isDoubleTap) {
+        state.lastNavTapTarget = null;
+        state.lastNavTapTime = 0;
+        const nextZone = state.zone === 'student' ? 'novice' : 'student';
+        state.zone = nextZone;
+        state.view = targetView;
+        state.subDetail = null;
+        showToast(nextZone === 'student' ? '⚡ 雙擊切換至：護生區 🩺' : '⚡ 雙擊切換至：新手區 🌱');
+        render();
+        const main = document.getElementById('main-content');
+        if (main) main.scrollTop = 0;
+        return;
+      }
+
+      navigateTo(targetView);
+    }
+
+    function navigateTo(viewName) {
+      state.screen = 'zone';
+      state.view = viewName;
+      state.subDetail = null;
+      render();
+      const main = document.getElementById('main-content');
+      if (main) main.scrollTop = 0;
+    }
+
+    function handleBackAction() {
+      if (state.subDetail) {
+        state.subDetail = null;
+        render();
+        return;
+      }
+      if (state.view !== 'dashboard') {
+        state.view = 'dashboard';
+        render();
+        return;
+      }
+      returnToLanding();
+    }
+
+    function updateChromeVisibility() {
+      const header = document.getElementById('zone-header');
+      const bottomNav = document.getElementById('zone-bottom-nav');
+      const badge = document.getElementById('zone-badge');
+      const backLabel = document.getElementById('back-label');
+      const aiNavPill = document.getElementById('ai-nav-pill');
+
+      if (!header || !bottomNav) return;
+
+      if (state.screen === 'landing') {
+        header.classList.add('hidden');
+        bottomNav.classList.add('hidden');
+        return;
+      }
+
+      header.classList.remove('hidden');
+      bottomNav.classList.remove('hidden');
+
+      const isStudent = state.zone === 'student';
+
+      if (badge) {
+        badge.className = isStudent
+          ? 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200'
+          : 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-sky-50 text-sky-700 border border-sky-200';
+        badge.innerHTML = isStudent ? '<span>護生區 🩺</span>' : '<span>新手區 🌱</span>';
+      }
+
+      if (backLabel) {
+        if (state.subDetail) {
+          backLabel.textContent = '返回列表';
+        } else if (state.view !== 'dashboard') {
+          backLabel.textContent = isStudent ? '返回護生區' : '返回新手區';
+        } else {
+          backLabel.textContent = '返回首頁';
+        }
+      }
+
+      if (aiNavPill) {
+        aiNavPill.className = isStudent
+          ? 'w-10 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm'
+          : 'w-10 h-8 rounded-xl bg-sky-600 text-white flex items-center justify-center shadow-sm';
+      }
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const navKey = btn.getAttribute('data-nav');
+        if (navKey === 'landing' || navKey === 'ai') return;
+        const isActive = state.view === navKey;
+        btn.className = `nav-btn flex items-center justify-center py-2 rounded-2xl transition ${
+          isActive
+            ? (isStudent ? 'text-emerald-600 bg-emerald-50/80' : 'text-sky-600 bg-sky-50/80')
+            : 'text-slate-500 hover:text-slate-700'
+        }`;
+      });
+    }
+
+    // =========================================================================
+    // 5. DUAL-ENTRY LANDING SCREEN & ZONE DASHBOARDS
+    // =========================================================================
+    function renderLandingScreen() {
+      return `
+        <div class="animate-fade min-h-full flex flex-col justify-between py-6 px-1">
+          <!-- Top App Title & Intro -->
+          <div class="text-center space-y-2.5 pt-2">
+            <div class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-slate-200/80 shadow-2xs text-[11px] font-bold text-slate-600">
+              <span>✨ 臨床實習與新進護理學習小幫手</span>
+            </div>
+            <h1 class="text-2xl font-extrabold tracking-tight text-slate-800">護生＆新手 APP</h1>
+            <p class="text-xs text-slate-500 leading-relaxed max-w-[310px] mx-auto">
+              請依您目前的學習與臨床階段選擇專屬入口，系統將提供對應深度的護理知識、技能步驟與 AI 顧問
+            </p>
+          </div>
+
+          <!-- Two Main Entry Cards -->
+          <div class="space-y-4 my-auto py-4">
+            <!-- Entry 1: 護生區 🩺 -->
+            <button onclick="enterZone('student')" class="w-full text-left group bg-gradient-to-br from-emerald-500 via-teal-600 to-emerald-700 rounded-3xl p-5 text-white shadow-lg shadow-emerald-600/20 hover:scale-[1.01] active:scale-[0.99] transition-all relative overflow-hidden">
+              <div class="flex items-start justify-between gap-3">
+                <div class="space-y-1.5">
+                  <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs">
+                    實習前準備・臨床實習中
+                  </span>
+                  <h2 class="text-xl font-extrabold flex items-center gap-2">
+                    <span>護生區 🩺</span>
+                  </h2>
+                  <p class="text-xs text-emerald-50 leading-relaxed">
+                    四大科 60 大核心重點、10 項無菌與基礎技能步驟、70 縮寫＋60 疾病 AI 智搜、護理王者試煉與實習清單筆記。
+                  </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition">
+                  <i data-lucide="arrow-right" class="w-6 h-6 text-white"></i>
+                </div>
+              </div>
+            </button>
+
+            <!-- Entry 2: 新手區 🌱 -->
+            <button onclick="enterZone('novice')" class="w-full text-left group bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 rounded-3xl p-5 text-white shadow-lg shadow-sky-600/20 hover:scale-[1.01] active:scale-[0.99] transition-all relative overflow-hidden">
+              <div class="flex items-start justify-between gap-3">
+                <div class="space-y-1.5">
+                  <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs">
+                    剛進入職場・新進護理人員
+                  </span>
+                  <h2 class="text-xl font-extrabold flex items-center gap-2">
+                    <span>新手區 🌱</span>
+                  </h2>
+                  <p class="text-xs text-sky-50 leading-relaxed">
+                    六大器官深入解剖生理、危急電解質與針扎 PEP、ISBAR 交班與急症 SOP、AI 臨床學姊顧問與進階闖關。
+                  </p>
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shrink-0 group-hover:translate-x-0.5 transition">
+                  <i data-lucide="arrow-right" class="w-6 h-6 text-white"></i>
+                </div>
+              </div>
+            </button>
+          </div>
+
+          <!-- Bottom Tip -->
+          <div class="text-center text-[11px] text-slate-400">
+            進入任一專區後，皆可隨時透過頂部或底部導覽列切換入口
+          </div>
+        </div>
+      `;
+    }
+
+    function renderDashboard() {
+      const isStudent = state.zone === 'student';
+
+      if (isStudent) {
+        const doneCount = state.checklist.filter(c => c.done).length;
+        const pct = Math.round((doneCount / state.checklist.length) * 100);
+        const moodCount = state.studentMoodNotes.length;
+        const gridCards = [
+          { view: 'knowledge', icon: 'book-open-check', color: 'bg-emerald-50 text-emerald-600', title: '1. 護理知識', sub: '基護/內外/產兒/精社 60重點' },
+          { view: 'skills', icon: 'syringe', color: 'bg-sky-50 text-sky-600', title: '2. 臨床技能教學', sub: '十大核心技術用物與步驟' },
+          { view: 'ai', icon: 'sparkles', color: 'bg-indigo-50 text-indigo-500', title: '3. AI 護理小幫手', sub: '免費免金鑰雲端即時解惑' },
+          { view: 'abbr', icon: 'search-code', color: 'bg-amber-50 text-amber-600', title: '4. 縮寫＆疾病單字', sub: '70縮寫＋60疾病雙AI搜' },
+          { view: 'quiz', icon: 'trophy', color: 'bg-rose-50 text-rose-500', title: '5. 護理王者試煉', sub: '20題試煉＋中英術語連連看' },
+          { view: 'tools', icon: 'clipboard-check', color: 'bg-teal-50 text-teal-600', title: '6. 實習清單＆筆記', sub: `準備進度 ${pct}%・臨床筆記` }
+        ];
+
+        return `
+          <div class="animate-fade space-y-3.5">
+            <!-- Hero Banner matching screenshot -->
+            <div class="bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 rounded-3xl p-5 text-white shadow-sm relative overflow-hidden">
+              <div class="w-28 h-28 rounded-full bg-white/10 absolute -right-4 -bottom-4 pointer-events-none"></div>
+              <span class="inline-block text-[10px] font-bold px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs">
+                實習前・臨床實習中必備
+              </span>
+              <h2 class="text-xl font-extrabold mt-2 tracking-tight">護生實習學習中心 🩺</h2>
+              <p class="text-[11px] text-emerald-50/95 leading-relaxed mt-1.5">
+                整合基護、內外、產兒、精社 60 大核心重點與臨床常用技術，陪你安心跨出病房第一步。
+              </p>
+            </div>
+
+            <!-- 2x3 Grid Cards matching screenshot -->
+            <div class="grid grid-cols-2 gap-3">
+              ${gridCards.map(c => `
+                <button onclick="navigateTo('${c.view}')" class="bg-white hover:bg-emerald-50/30 active:scale-[0.98] rounded-3xl p-4 border border-slate-100 shadow-2xs flex flex-col items-start text-left transition">
+                  <div class="w-10 h-10 rounded-2xl ${c.color} flex items-center justify-center mb-3">
+                    <i data-lucide="${c.icon}" class="w-5 h-5"></i>
+                  </div>
+                  <div class="font-extrabold text-[13px] text-slate-800 leading-snug">${c.title}</div>
+                  <div class="text-[11px] text-slate-400 mt-1 leading-tight">${c.sub}</div>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Full-width 7th Card: 實習心理調適＆心情筆記 -->
+            <button onclick="navigateTo('mood')" class="w-full bg-purple-50/70 hover:bg-purple-50 active:scale-[0.99] rounded-3xl p-3.5 border border-purple-100 shadow-2xs flex items-center justify-between gap-3 text-left transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-white text-purple-600 flex items-center justify-center shrink-0 shadow-2xs">
+                  <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-[13px] text-slate-800 truncate">7. 實習心理調適＆心情筆記 🌿</div>
+                  <div class="text-[11px] text-slate-500 truncate mt-0.5">緩解實習焦慮、自我鼓勵與記錄每日心情（已存 ${moodCount} 篇）</div>
+                </div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-purple-500 shrink-0"></i>
+            </button>
+
+            <!-- Bottom Quick Quiz Strip matching screenshot -->
+            <div class="bg-white rounded-3xl p-3.5 border border-slate-100 shadow-2xs flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+                  <span>👑</span>
+                  <span>護理王者試煉隨堂快問</span>
+                </div>
+                <div class="text-[11px] text-slate-400 truncate mt-0.5">挑戰 20 題臨床選擇題或醫護術語中英連連看！</div>
+              </div>
+              <button onclick="navigateTo('quiz')" class="shrink-0 px-4 py-2 rounded-2xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition">
+                去試煉
+              </button>
+            </div>
+          </div>
+        `;
+      } else {
+        const moodCount = state.noviceMoodNotes.length;
+        const gridCards = [
+          { view: 'knowledge', icon: 'heart-pulse', color: 'bg-sky-50 text-sky-600', title: '1. 認識身體', sub: '六大系統深入生理與檢驗' },
+          { view: 'skills', icon: 'shield-alert', color: 'bg-amber-50 text-amber-600', title: '2. 健康小知識', sub: '高血鉀・針扎PEP・高警訊藥' },
+          { view: 'tools', icon: 'stethoscope', color: 'bg-indigo-50 text-indigo-600', title: '3. 臨床照護 SOP', sub: 'ISBAR交班・敗血症・跌倒' },
+          { view: 'ai', icon: 'sparkles', color: 'bg-blue-50 text-blue-600', title: '4. AI 學姊顧問', sub: '免費免金鑰雲端用藥決策' },
+          { view: 'quiz', icon: 'award', color: 'bg-rose-50 text-rose-500', title: '5. 進階知識闖關', sub: '每次20題高難度臨床測驗' },
+          { view: 'mood', icon: 'smile-plus', color: 'bg-purple-50 text-purple-600', title: '6. 職場心情隨筆', sub: `已記錄 ${moodCount} 篇新人成長日記` }
+        ];
+
+        return `
+          <div class="animate-fade space-y-3.5">
+            <!-- Hero Banner matching screenshot style in Novice Blue -->
+            <div class="bg-gradient-to-br from-sky-600 via-blue-600 to-indigo-700 rounded-3xl p-5 text-white shadow-sm relative overflow-hidden">
+              <div class="w-28 h-28 rounded-full bg-white/10 absolute -right-4 -bottom-4 pointer-events-none"></div>
+              <span class="inline-block text-[10px] font-bold px-3 py-1 rounded-full bg-white/20 backdrop-blur-xs">
+                新進護理人員・臨床實戰支援
+              </span>
+              <h2 class="text-xl font-extrabold mt-2 tracking-tight">新手臨床實戰中心 🌱</h2>
+              <p class="text-[11px] text-sky-50/95 leading-relaxed mt-1.5">
+                深入剖析器官病理生理、危急電解質判讀與 ISBAR 交班要點，陪你穩住臨床每一班。
+              </p>
+            </div>
+
+            <!-- 2x3 Grid Cards -->
+            <div class="grid grid-cols-2 gap-3">
+              ${gridCards.map(c => `
+                <button onclick="navigateTo('${c.view}')" class="bg-white hover:bg-sky-50/30 active:scale-[0.98] rounded-3xl p-4 border border-slate-100 shadow-2xs flex flex-col items-start text-left transition">
+                  <div class="w-10 h-10 rounded-2xl ${c.color} flex items-center justify-center mb-3">
+                    <i data-lucide="${c.icon}" class="w-5 h-5"></i>
+                  </div>
+                  <div class="font-extrabold text-[13px] text-slate-800 leading-snug">${c.title}</div>
+                  <div class="text-[11px] text-slate-400 mt-1 leading-tight">${c.sub}</div>
+                </button>
+              `).join('')}
+            </div>
+
+            <!-- Full-width Psychological Adjustment Card -->
+            <button onclick="navigateTo('mood')" class="w-full bg-purple-50/70 hover:bg-purple-50 active:scale-[0.99] rounded-3xl p-3.5 border border-purple-100 shadow-2xs flex items-center justify-between gap-3 text-left transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-white text-purple-600 flex items-center justify-center shrink-0 shadow-2xs">
+                  <i data-lucide="heart-handshake" class="w-5 h-5"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-extrabold text-[13px] text-slate-800 truncate">新人心理調適＆心情筆記 🌿</div>
+                  <div class="text-[11px] text-slate-500 truncate mt-0.5">度過現實震撼期（Reality Shock）與輪班調適</div>
+                </div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-purple-500 shrink-0"></i>
+            </button>
+
+            <!-- Bottom Quick Quiz Strip -->
+            <div class="bg-white rounded-3xl p-3.5 border border-slate-100 shadow-2xs flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+                  <span>🎯</span>
+                  <span>新手臨床決策隨堂快問</span>
+                </div>
+                <div class="text-[11px] text-slate-400 truncate mt-0.5">挑戰 20 題急症判讀與高警訊給藥決策題！</div>
+              </div>
+              <button onclick="navigateTo('quiz')" class="shrink-0 px-4 py-2 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold transition">
+                去挑戰
+              </button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 6. KNOWLEDGE, SKILLS, ABBREVIATIONS & DISEASES VIEWS
+    // =========================================================================
+    function renderStudentKnowledge() {
+      const cats = ['基護', '內外', '產兒', '精社'];
+      const activeCat = state.subDetail && cats.includes(state.subDetail) ? state.subDetail : '基護';
+      const list = STUDENT_KNOWLEDGE[activeCat] || [];
+
+      return `
+        <div class="animate-fade space-y-3">
+          <div class="px-1">
+            <h2 class="text-base font-extrabold text-slate-800">四大科護理知識重點（每科 15 大項）</h2>
+            <p class="text-xs text-slate-500">點選科別切換瀏覽核心學理與臨床照護規範</p>
+          </div>
+
+          <!-- Category Tabs -->
+          <div class="grid grid-cols-4 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-100">
+            ${cats.map(c => `
+              <button onclick="state.subDetail='${c}'; render();" class="py-2 rounded-xl text-xs font-extrabold transition ${
+                activeCat === c ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-50'
+              }">
+                ${c}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Knowledge Items -->
+          <div class="space-y-2.5">
+            ${list.map(item => `
+              <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs space-y-2">
+                <h3 class="text-xs font-extrabold text-emerald-800">${item.title}</h3>
+                <ul class="space-y-1.5">
+                  ${item.points.map(pt => `
+                    <li class="text-xs text-slate-700 leading-relaxed flex items-start gap-2">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 mt-1.5"></span>
+                      <span>${pt}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNoviceBody() {
+      if (state.subDetail) {
+        const organ = NOVICE_ORGANS.find(o => o.id === state.subDetail);
+        if (organ) {
+          return `
+            <div class="animate-fade space-y-3.5">
+              <div class="bg-gradient-to-r from-sky-600 to-blue-600 rounded-3xl p-4 text-white">
+                <div class="text-[10px] font-bold text-sky-100">進階解剖生理與臨床病理機制</div>
+                <h2 class="text-lg font-extrabold mt-0.5">${organ.name}</h2>
+                <p class="text-xs text-sky-50 mt-1">${organ.sub}</p>
+              </div>
+
+              ${organ.sections.map(sec => `
+                <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs space-y-2">
+                  <h3 class="text-xs font-extrabold text-sky-800">${sec.heading}</h3>
+                  <ul class="space-y-2">
+                    ${sec.items.map(it => `
+                      <li class="text-xs text-slate-700 leading-relaxed flex items-start gap-2">
+                        <span class="w-1.5 h-1.5 rounded-full bg-sky-500 shrink-0 mt-1.5"></span>
+                        <span>${it}</span>
+                      </li>
+                    `).join('')}
+                  </ul>
+                </div>
+              `).join('')}
+
+              <div class="bg-amber-50/70 rounded-2xl p-4 border border-amber-200/70 space-y-2">
+                <h3 class="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+                  <i data-lucide="flask-conical" class="w-4 h-4 text-amber-600"></i>
+                  <span>臨床核心檢驗與監測指標</span>
+                </h3>
+                <ul class="space-y-1.5">
+                  ${organ.labs.map(lb => `
+                    <li class="text-xs text-amber-950 leading-relaxed">• ${lb}</li>
+                  `).join('')}
+                </ul>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="animate-fade space-y-3">
+          <div class="px-1">
+            <h2 class="text-base font-extrabold text-slate-800">認識身體（六大系統深入生理）</h2>
+            <p class="text-xs text-slate-500">點擊器官系統查看深入生理機制與臨床檢驗異常判讀</p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            ${NOVICE_ORGANS.map(o => `
+              <button onclick="state.subDetail='${o.id}'; render();" class="bg-white hover:bg-sky-50/40 rounded-2xl p-4 border border-slate-100 shadow-2xs flex items-center justify-between gap-3 text-left transition">
+                <div>
+                  <div class="text-sm font-extrabold text-slate-800">${o.name}</div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${o.sub}</div>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-sky-500 shrink-0"></i>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStudentSkills() {
+      if (state.subDetail) {
+        const sk = STUDENT_SKILLS.find(s => s.id === state.subDetail);
+        if (sk) {
+          return `
+            <div class="animate-fade space-y-3.5">
+              <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-1.5">
+                <span class="inline-block text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">${sk.tag}</span>
+                <h2 class="text-base font-extrabold text-slate-800">${sk.title}</h2>
+                <p class="text-xs text-slate-500">${sk.desc}</p>
+              </div>
+
+              <!-- Supplies -->
+              <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs space-y-2">
+                <h3 class="text-xs font-extrabold text-teal-800 flex items-center gap-1.5">
+                  <i data-lucide="package-check" class="w-4 h-4 text-teal-600"></i>
+                  <span>需準備用物</span>
+                </h3>
+                <ul class="space-y-1.5">
+                  ${sk.supplies.map(sp => `
+                    <li class="text-xs text-slate-700 flex items-start gap-2">
+                      <span class="text-teal-600 font-bold">✓</span>
+                      <span>${sp}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+
+              <!-- Steps -->
+              <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs space-y-2">
+                <h3 class="text-xs font-extrabold text-emerald-800 flex items-center gap-1.5">
+                  <i data-lucide="list-ordered" class="w-4 h-4 text-emerald-600"></i>
+                  <span>標準操作步驟</span>
+                </h3>
+                <ol class="space-y-2">
+                  ${sk.steps.map((st, idx) => `
+                    <li class="text-xs text-slate-700 leading-relaxed flex items-start gap-2.5">
+                      <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                      <span>${st}</span>
+                    </li>
+                  `).join('')}
+                </ol>
+              </div>
+
+              <!-- Cautions -->
+              <div class="bg-rose-50/80 rounded-2xl p-4 border border-rose-200/70 space-y-2">
+                <h3 class="text-xs font-extrabold text-rose-800 flex items-center gap-1.5">
+                  <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600"></i>
+                  <span>臨床注意事項與禁忌</span>
+                </h3>
+                <ul class="space-y-1.5">
+                  ${sk.cautions.map(ca => `
+                    <li class="text-xs text-rose-950 leading-relaxed">• ${ca}</li>
+                  `).join('')}
+                </ul>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="animate-fade space-y-3">
+          <div class="px-1">
+            <h2 class="text-base font-extrabold text-slate-800">臨床技能教學（10 大基礎與無菌技術）</h2>
+            <p class="text-xs text-slate-500">點擊技術項目查看準備用物、操作步驟與禁忌重點</p>
+          </div>
+
+          <div class="space-y-2.5">
+            ${STUDENT_SKILLS.map((sk, idx) => `
+              <button onclick="state.subDetail='${sk.id}'; render();" class="w-full bg-white hover:bg-emerald-50/30 rounded-2xl p-3.5 border border-slate-100 shadow-2xs flex items-center justify-between gap-3 text-left transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 font-extrabold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-slate-800 truncate">${sk.title}</div>
+                    <div class="text-[11px] text-slate-500 truncate mt-0.5">${sk.desc}</div>
+                  </div>
+                </div>
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNoviceHealth() {
+      return `
+        <div class="animate-fade space-y-3">
+          <div class="px-1">
+            <h2 class="text-base font-extrabold text-slate-800">健康小知識與危急臨床處置</h2>
+            <p class="text-xs text-slate-500">危急電解質心電圖、針扎 PEP 流程、PINCH 高警訊藥物與嚴重低血糖</p>
+          </div>
+
+          <div class="space-y-3">
+            ${NOVICE_HEALTH_TIPS.map(tip => `
+              <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-extrabold text-slate-800">${tip.title}</h3>
+                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0">${tip.tag}</span>
+                </div>
+                <div class="text-xs text-slate-700 leading-relaxed whitespace-pre-line">${tip.content}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function saveCustomDictionary() {
+      localStorage.setItem('nursing_app_custom_abbrs_v1', JSON.stringify(state.customAbbrs));
+      localStorage.setItem('nursing_app_custom_diseases_v1', JSON.stringify(state.customDiseases));
+    }
+
+    function addCustomAbbrFromAI() {
+      if (!state.abbrAiResult || state.abbrAiResult.status !== 'found') return;
+      const item = state.abbrAiResult.item;
+      if (!state.customAbbrs.some(a => a.code.toLowerCase() === item.code.toLowerCase())) {
+        state.customAbbrs.unshift(item);
+        saveCustomDictionary();
+        showToast(`已將 ${item.code} 加入縮寫詞庫！`);
+        renderAbbrResultsOnly();
+      }
+    }
+
+    function addCustomDiseaseFromAI() {
+      if (!state.diseaseAiResult || state.diseaseAiResult.status !== 'found') return;
+      const item = state.diseaseAiResult.item;
+      if (!state.customDiseases.some(d => d.en.toLowerCase() === item.en.toLowerCase())) {
+        state.customDiseases.unshift(item);
+        saveCustomDictionary();
+        showToast(`已將 ${item.zh} 加入疾病詞庫！`);
+        renderDiseaseResultsOnly();
+      }
+    }
+
+    function getAbbrResultsHTML() {
+      const allAbbrs = [...state.customAbbrs, ...ABBREVIATIONS];
+      const q = state.abbrSearch.trim().toLowerCase();
+      const filtered = allAbbrs.filter(item => {
+        const matchCat = state.abbrCategory === 'ALL' || item.cat === state.abbrCategory;
+        const matchText = !q ||
+          item.code.toLowerCase().includes(q) ||
+          item.full.toLowerCase().includes(q) ||
+          item.zh.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      let aiBanner = '';
+      if (state.abbrAiLoading) {
+        aiBanner = `
+          <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-800 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+            <span>正透過雲端醫學詞典檢索「${escapeHTML(state.abbrSearch)}」...</span>
+          </div>
+        `;
+      } else if (state.abbrAiResult) {
+        const res = state.abbrAiResult;
+        if (res.status === 'found' && res.item) {
+          const it = res.item;
+          aiBanner = `
+            <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">雲端 AI 醫學詞典結果</span>
+                <button type="button" onclick="addCustomAbbrFromAI()" class="text-[11px] font-bold text-emerald-700 hover:underline">+ 收入我的詞庫</button>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-sm font-extrabold text-emerald-900">${escapeHTML(it.code)}</span>
+                <span class="text-xs font-bold text-slate-800">${escapeHTML(it.zh)}</span>
+              </div>
+              <div class="text-[11px] text-slate-500">${escapeHTML(it.full)}</div>
+              <div class="text-xs text-slate-700 bg-white/80 rounded-xl p-2">💡 ${escapeHTML(it.tip)}</div>
+            </div>
+          `;
+        } else if (res.status === 'typo') {
+          aiBanner = `
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+              <div class="text-xs font-bold text-amber-800">⚠️ ${escapeHTML(res.message || '拼寫可能有誤')}</div>
+              ${res.suggestion ? `
+                <button type="button" onclick="document.getElementById('abbr-search-input').value='${escapeHTML(res.suggestion)}'; state.abbrSearch='${escapeHTML(res.suggestion)}'; lookupAbbrViaAI('${escapeHTML(res.suggestion)}');" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-600 text-white">
+                  改查「${escapeHTML(res.suggestion)}」
+                </button>
+              ` : ''}
+            </div>
+          `;
+        } else {
+          aiBanner = `
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs text-rose-700 font-medium">
+              ❌ ${escapeHTML(res.message || '查無此臨床英文縮寫，請確認拼字是否正確')}
+            </div>
+          `;
+        }
+      }
+
+      return `
+        ${aiBanner}
+        <div class="flex items-center justify-between px-1 text-[11px] text-slate-400">
+          <span>顯示 ${filtered.length} 筆縮寫（內建 70 筆＋自訂）</span>
+          ${q && filtered.length === 0 ? `<button type="button" onclick="lookupAbbrViaAI()" class="text-emerald-600 font-bold underline">用雲端 AI 查「${escapeHTML(state.abbrSearch)}」</button>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${filtered.map(item => `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-2xs space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-extrabold text-emerald-700">${escapeHTML(item.code)}</span>
+                  <span class="text-xs font-bold text-slate-800">${escapeHTML(item.zh)}</span>
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0">${escapeHTML(item.cat)}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">${escapeHTML(item.full)}</div>
+              <div class="text-xs text-slate-600 bg-slate-50 rounded-xl px-2.5 py-1.5 leading-relaxed">💡 ${escapeHTML(item.tip)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderAbbrResultsOnly() {
+      const container = document.getElementById('abbr-results-container');
+      if (container) {
+        container.innerHTML = getAbbrResultsHTML();
+      }
+    }
+
+    function getDiseaseResultsHTML() {
+      const allDiseases = [...state.customDiseases, ...DISEASES];
+      const q = state.diseaseSearch.trim().toLowerCase();
+      const filtered = allDiseases.filter(item => {
+        const matchCat = state.diseaseCategory === 'ALL' || item.cat === state.diseaseCategory;
+        const matchText = !q ||
+          item.en.toLowerCase().includes(q) ||
+          item.abbr.toLowerCase().includes(q) ||
+          item.zh.toLowerCase().includes(q);
+        return matchCat && matchText;
+      });
+
+      let aiBanner = '';
+      if (state.diseaseAiLoading) {
+        aiBanner = `
+          <div class="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5 text-xs text-emerald-800 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-600 animate-ping"></span>
+            <span>正透過雲端醫學資料庫檢索疾病「${escapeHTML(state.diseaseSearch)}」...</span>
+          </div>
+        `;
+      } else if (state.diseaseAiResult) {
+        const res = state.diseaseAiResult;
+        if (res.status === 'found' && res.item) {
+          const it = res.item;
+          aiBanner = `
+            <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">雲端 AI 醫學詞典結果</span>
+                <button type="button" onclick="addCustomDiseaseFromAI()" class="text-[11px] font-bold text-emerald-700 hover:underline">+ 收入疾病詞庫</button>
+              </div>
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="text-sm font-extrabold text-slate-800">${escapeHTML(it.zh)}</span>
+                ${it.abbr && it.abbr !== '無' ? `<span class="text-xs font-extrabold text-emerald-700">${escapeHTML(it.abbr)}</span>` : ''}
+              </div>
+              <div class="text-xs font-semibold text-emerald-800">${escapeHTML(it.en)}</div>
+              <div class="text-xs text-slate-700 bg-white/80 rounded-xl p-2">🩺 ${escapeHTML(it.tip)}</div>
+            </div>
+          `;
+        } else if (res.status === 'typo') {
+          aiBanner = `
+            <div class="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 space-y-2">
+              <div class="text-xs font-bold text-amber-800">⚠️ ${escapeHTML(res.message || '中英文拼寫可能有誤')}</div>
+              ${res.suggestion ? `
+                <button type="button" onclick="document.getElementById('disease-search-input').value='${escapeHTML(res.suggestion)}'; state.diseaseSearch='${escapeHTML(res.suggestion)}'; lookupDiseaseViaAI('${escapeHTML(res.suggestion)}');" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-600 text-white">
+                  改查「${escapeHTML(res.suggestion)}」
+                </button>
+              ` : ''}
+            </div>
+          `;
+        } else {
+          aiBanner = `
+            <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3.5 text-xs text-rose-700 font-medium">
+              ❌ ${escapeHTML(res.message || '查無此疾病名稱，請確認中文或英文拼字是否正確')}
+            </div>
+          `;
+        }
+      }
+
+      return `
+        ${aiBanner}
+        <div class="flex items-center justify-between px-1 text-[11px] text-slate-400">
+          <span>顯示 ${filtered.length} 筆疾病（內建 60 筆＋自訂）</span>
+          ${q && filtered.length === 0 ? `<button type="button" onclick="lookupDiseaseViaAI()" class="text-emerald-600 font-bold underline">用雲端 AI 查「${escapeHTML(state.diseaseSearch)}」</button>` : ''}
+        </div>
+        <div class="space-y-2">
+          ${filtered.map(item => `
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-2xs space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-sm font-extrabold text-slate-800">${escapeHTML(item.zh)}</span>
+                  ${item.abbr && item.abbr !== '無' ? `<span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">${escapeHTML(item.abbr)}</span>` : ''}
+                </div>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 shrink-0">${escapeHTML(item.cat)}</span>
+              </div>
+              <div class="text-xs font-semibold text-teal-700">${escapeHTML(item.en)}</div>
+              <div class="text-xs text-slate-600 bg-slate-50 rounded-xl px-2.5 py-1.5 leading-relaxed">🩺 ${escapeHTML(item.tip)}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function renderDiseaseResultsOnly() {
+      const container = document.getElementById('disease-results-container');
+      if (container) {
+        container.innerHTML = getDiseaseResultsHTML();
+      }
+    }
+
+    function renderAbbreviations() {
+      const isAbbrTab = state.abbrTab === 'abbr';
+      const abbrCats = ['ALL', '生命徵象與評估', '給藥與醫囑', '檢驗與處置', '臨床科室與交班'];
+      const diseaseCats = ['ALL', '內外科', '呼吸', '消化', '內分泌', '泌尿', '神經骨科', '產兒科', '精神科'];
+
+      return `
+        <div class="animate-fade space-y-3">
+          <div class="px-1">
+            <h2 class="text-base font-extrabold text-slate-800">臨床英文縮寫＆常見疾病單字庫</h2>
+            <p class="text-xs text-slate-500">支援中英文即時篩選，清單外單字可點「AI 查詞」自動雲端查證與拼字偵測（免金鑰）</p>
+          </div>
+
+          <!-- Sub-tabs: 70 Abbreviations vs 60 Diseases -->
+          <div class="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-100">
+            <button type="button" onclick="state.abbrTab='abbr'; render();" class="py-2 rounded-xl text-xs font-extrabold transition ${
+              isAbbrTab ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-50'
+            }">
+              臨床英文縮寫 (70+)
+            </button>
+            <button type="button" onclick="state.abbrTab='disease'; render();" class="py-2 rounded-xl text-xs font-extrabold transition ${
+              !isAbbrTab ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-50'
+            }">
+              常見疾病單字 (60+)
+            </button>
+          </div>
+
+          ${isAbbrTab ? `
+            <!-- Abbreviation Search Form (Updates only results container so input never loses focus) -->
+            <form onsubmit="event.preventDefault(); lookupAbbrViaAI();" class="flex gap-1.5">
+              <input
+                id="abbr-search-input"
+                type="text"
+                value="${escapeHTML(state.abbrSearch)}"
+                oninput="state.abbrSearch=this.value; state.abbrAiResult=null; renderAbbrResultsOnly();"
+                placeholder="輸入縮寫或中文（如 NPO、靜脈、ABG）..."
+                class="flex-1 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500"
+              />
+              <button type="submit" class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition">
+                AI 查詞
+              </button>
+            </form>
+
+            <!-- Category Pills -->
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${abbrCats.map(c => `
+                <button type="button" onclick="state.abbrCategory='${c}'; render();" class="shrink-0 text-[11px] font-bold px-3 py-1 rounded-full transition ${
+                  state.abbrCategory === c ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }">
+                  ${c === 'ALL' ? '全部類別' : c}
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="abbr-results-container" class="space-y-2.5">
+              ${getAbbrResultsHTML()}
+            </div>
+          ` : `
+            <!-- Disease Search Form -->
+            <form onsubmit="event.preventDefault(); lookupDiseaseViaAI();" class="flex gap-1.5">
+              <input
+                id="disease-search-input"
+                type="text"
+                value="${escapeHTML(state.diseaseSearch)}"
+                oninput="state.diseaseSearch=this.value; state.diseaseAiResult=null; renderDiseaseResultsOnly();"
+                placeholder="輸入疾病中英文（如 Pneumonia、胰臟炎）..."
+                class="flex-1 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500"
+              />
+              <button type="submit" class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition">
+                AI 查詞
+              </button>
+            </form>
+
+            <!-- Disease Category Pills -->
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${diseaseCats.map(c => `
+                <button type="button" onclick="state.diseaseCategory='${c}'; render();" class="shrink-0 text-[11px] font-bold px-3 py-1 rounded-full transition ${
+                  state.diseaseCategory === c ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-200 text-slate-600'
+                }">
+                  ${c === 'ALL' ? '全部科別' : c}
+                </button>
+              `).join('')}
+            </div>
+
+            <div id="disease-results-container" class="space-y-2.5">
+              ${getDiseaseResultsHTML()}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. QUIZ ENGINE (20 NON-REPEATING QUESTIONS + MATCHING GAME)
+    // =========================================================================
+    function startQuiz() {
+      const isStudent = state.zone === 'student';
+      const bank = isStudent ? STUDENT_QUIZ_BANK : NOVICE_QUIZ_BANK;
+      const usedKey = isStudent ? 'usedStudentQuizIds' : 'usedNoviceQuizIds';
+
+      let available = bank.filter(q => !state[usedKey].includes(q.id));
+      if (available.length < 20) {
+        state[usedKey] = [];
+        available = [...bank];
+      }
+
+      const shuffled = [...available].sort(() => Math.random() - 0.5).slice(0, 20);
+      state[usedKey].push(...shuffled.map(q => q.id));
+
+      state.quizQuestions = shuffled;
+      state.quizIndex = 0;
+      state.quizScore = 0;
+      state.quizSelected = null;
+      state.quizHistory = [];
+      state.quizActive = true;
+      state.quizFinished = false;
+      render();
+    }
+
+    function selectQuizOption(idx) {
+      if (state.quizSelected !== null) return;
+      state.quizSelected = idx;
+      const currentQ = state.quizQuestions[state.quizIndex];
+      const isCorrect = idx === currentQ.ans;
+      if (isCorrect) {
+        state.quizScore += 5;
+      }
+      state.quizHistory.push({
+        q: currentQ.q,
+        userOpt: currentQ.opts[idx],
+        correctOpt: currentQ.opts[currentQ.ans],
+        isCorrect,
+        exp: currentQ.exp
+      });
+      render();
+    }
+
+    function nextQuizQuestion() {
+      if (state.quizIndex + 1 < state.quizQuestions.length) {
+        state.quizIndex += 1;
+        state.quizSelected = null;
+      } else {
+        state.quizActive = false;
+        state.quizFinished = true;
+      }
+      render();
+    }
+
+    // --- MATCHING GAME ENGINE (醫護術語中英配對連連看) ---
+    function startMatchingGame() {
+      state.matchRound = 1;
+      state.matchScore = 0;
+      state.matchMistakes = 0;
+      state.usedMatchTerms = [];
+      state.matchActive = true;
+      state.matchFinished = false;
+      setupMatchingRound();
+      render();
+    }
+
+    function setupMatchingRound() {
+      let available = MATCHING_TERMS_POOL.filter(t => !state.usedMatchTerms.includes(t.id));
+      if (available.length < 6) {
+        state.usedMatchTerms = [];
+        available = [...MATCHING_TERMS_POOL];
+      }
+      const picked = [...available].sort(() => Math.random() - 0.5).slice(0, 6);
+      state.usedMatchTerms.push(...picked.map(p => p.id));
+      state.matchPairs = picked;
+      state.matchLeftItems = [...picked].sort(() => Math.random() - 0.5);
+      state.matchRightItems = [...picked].sort(() => Math.random() - 0.5);
+      state.matchSelectedLeft = null;
+      state.matchSelectedRight = null;
+      state.matchMatchedIds = [];
+      state.matchWrongPair = null;
+    }
+
+    function selectMatchSide(side, id) {
+      if (state.matchMatchedIds.includes(id)) return;
+      state.matchWrongPair = null;
+
+      if (side === 'left') {
+        state.matchSelectedLeft = state.matchSelectedLeft === id ? null : id;
+      } else {
+        state.matchSelectedRight = state.matchSelectedRight === id ? null : id;
+      }
+
+      if (state.matchSelectedLeft && state.matchSelectedRight) {
+        if (state.matchSelectedLeft === state.matchSelectedRight) {
+          state.matchMatchedIds.push(state.matchSelectedLeft);
+          state.matchScore += 10;
+          state.matchSelectedLeft = null;
+          state.matchSelectedRight = null;
+          showToast('配對成功！+10 分 ✨');
+
+          if (state.matchMatchedIds.length === state.matchPairs.length) {
+            setTimeout(() => {
+              if (state.matchRound < state.matchTotalRounds) {
+                state.matchRound += 1;
+                setupMatchingRound();
+                render();
+              } else {
+                state.matchActive = false;
+                state.matchFinished = true;
+                render();
+              }
+            }, 450);
+          }
+        } else {
+          state.matchMistakes += 1;
+          state.matchWrongPair = { left: state.matchSelectedLeft, right: state.matchSelectedRight };
+          showToast('配對不符，再想一下喔！');
+          setTimeout(() => {
+            state.matchSelectedLeft = null;
+            state.matchSelectedRight = null;
+            state.matchWrongPair = null;
+            render();
+          }, 500);
+        }
+      }
+      render();
+    }
+
+    function renderQuizView() {
+      const isStudent = state.zone === 'student';
+      const primaryBg = isStudent ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-sky-600 hover:bg-sky-700';
+      const primaryText = isStudent ? 'text-emerald-700' : 'text-sky-700';
+
+      // Student zone supports dual mode tabs: MCQ vs Matching Game
+      const modeSwitcher = isStudent ? `
+        <div class="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-slate-100">
+          <button type="button" onclick="state.quizMode='mcq'; state.quizActive=false; state.quizFinished=false; render();" class="py-2 rounded-xl text-xs font-extrabold transition ${
+            state.quizMode === 'mcq' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-50'
+          }">
+            📝 臨床知識選擇題
+          </button>
+          <button type="button" onclick="state.quizMode='matching'; state.matchActive=false; state.matchFinished=false; render();" class="py-2 rounded-xl text-xs font-extrabold transition ${
+            state.quizMode === 'matching' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-slate-600 hover:bg-slate-50'
+          }">
+            🔗 術語中英連連看
+          </button>
+        </div>
+      ` : '';
+
+      // If in Student Matching Game mode
+      if (isStudent && state.quizMode === 'matching') {
+        if (state.matchActive) {
+          return `
+            <div class="animate-fade space-y-3">
+              ${modeSwitcher}
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-100 flex items-center justify-between text-xs">
+                <span class="font-extrabold text-emerald-700">第 ${state.matchRound} / ${state.matchTotalRounds} 回合</span>
+                <span class="font-bold text-slate-600">得分：${state.matchScore} 分（失誤 ${state.matchMistakes} 次）</span>
+              </div>
+
+              <div class="text-center text-[11px] text-slate-500">請分別點選左側「英文術語」與右側對應的「中文意思」進行連線配對</div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <!-- Left Column: English Terms -->
+                <div class="space-y-2">
+                  ${state.matchLeftItems.map(item => {
+                    const isMatched = state.matchMatchedIds.includes(item.id);
+                    const isSelected = state.matchSelectedLeft === item.id;
+                    const isWrong = state.matchWrongPair && state.matchWrongPair.left === item.id;
+                    return `
+                      <button
+                        type="button"
+                        ${isMatched ? 'disabled' : ''}
+                        onclick="selectMatchSide('left', '${item.id}')"
+                        class="w-full min-h-[54px] p-2.5 rounded-2xl border text-xs font-extrabold text-center transition flex items-center justify-center ${
+                          isMatched
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-400 opacity-50'
+                            : isWrong
+                            ? 'bg-rose-50 border-rose-400 text-rose-700'
+                            : isSelected
+                            ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                            : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-400'
+                        }"
+                      >
+                        ${escapeHTML(item.term)}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+
+                <!-- Right Column: Chinese Meanings -->
+                <div class="space-y-2">
+                  ${state.matchRightItems.map(item => {
+                    const isMatched = state.matchMatchedIds.includes(item.id);
+                    const isSelected = state.matchSelectedRight === item.id;
+                    const isWrong = state.matchWrongPair && state.matchWrongPair.right === item.id;
+                    return `
+                      <button
+                        type="button"
+                        ${isMatched ? 'disabled' : ''}
+                        onclick="selectMatchSide('right', '${item.id}')"
+                        class="w-full min-h-[54px] p-2.5 rounded-2xl border text-xs font-bold text-center transition flex items-center justify-center ${
+                          isMatched
+                            ? 'bg-emerald-50 border-emerald-200 text-emerald-400 opacity-50'
+                            : isWrong
+                            ? 'bg-rose-50 border-rose-400 text-rose-700'
+                            : isSelected
+                            ? 'bg-teal-600 border-teal-600 text-white shadow-sm'
+                            : 'bg-white border-slate-200 text-slate-700 hover:border-teal-400'
+                        }"
+                      >
+                        ${escapeHTML(item.zh)}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        if (state.matchFinished) {
+          return `
+            <div class="animate-fade space-y-4">
+              ${modeSwitcher}
+              <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-xs text-center space-y-3">
+                <div class="text-4xl">🏆</div>
+                <h3 class="text-lg font-extrabold text-slate-800">醫護術語連連看通關！</h3>
+                <div class="text-2xl font-extrabold text-emerald-600">${state.matchScore} 分</div>
+                <p class="text-xs text-slate-500">完成 3 回合共 18 組中英術語配對（失誤次數：${state.matchMistakes} 次）</p>
+                <button type="button" onclick="startMatchingGame()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                  再挑戰一輪（不重複題組）
+                </button>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="animate-fade space-y-4">
+            ${modeSwitcher}
+            <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-xs text-center space-y-3">
+              <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto">
+                <i data-lucide="link" class="w-7 h-7"></i>
+              </div>
+              <h2 class="text-base font-extrabold text-slate-800">醫護術語中英配對連連看</h2>
+              <p class="text-xs text-slate-500 leading-relaxed">
+                每輪共 3 回合、每回合 6 組臨床高頻英文縮寫與疾病名稱配對，訓練交班與病歷閱讀反射速度！
+              </p>
+              <button type="button" onclick="startMatchingGame()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                開始連連看挑戰
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      // Standard 20-Question MCQ Quiz Flow
+      if (state.quizActive) {
+        const q = state.quizQuestions[state.quizIndex];
+        const answered = state.quizSelected !== null;
+
+        return `
+          <div class="animate-fade space-y-3.5">
+            ${modeSwitcher}
+            <!-- Progress Bar -->
+            <div class="bg-white rounded-2xl p-3.5 border border-slate-100 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-extrabold ${primaryText}">第 ${state.quizIndex + 1} / 20 題</span>
+                <span class="font-bold text-slate-600">目前得分：${state.quizScore} 分</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div class="h-full ${isStudent ? 'bg-emerald-500' : 'bg-sky-500'} transition-all" style="width: ${((state.quizIndex + 1) / 20) * 100}%"></div>
+              </div>
+            </div>
+
+            <!-- Question Card -->
+            <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-3">
+              <div class="text-sm font-extrabold text-slate-800 leading-relaxed">${escapeHTML(q.q)}</div>
+              <div class="space-y-2">
+                ${q.opts.map((opt, idx) => {
+                  let style = 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100';
+                  if (answered) {
+                    if (idx === q.ans) {
+                      style = 'bg-emerald-50 border-emerald-500 text-emerald-900 font-bold';
+                    } else if (idx === state.quizSelected) {
+                      style = 'bg-rose-50 border-rose-500 text-rose-900 font-bold';
+                    } else {
+                      style = 'bg-slate-50 border-slate-100 text-slate-400';
+                    }
+                  }
+                  return `
+                    <button type="button" ${answered ? 'disabled' : ''} onclick="selectQuizOption(${idx})" class="w-full text-left p-3 rounded-2xl border text-xs leading-relaxed transition flex items-start gap-2.5 ${style}">
+                      <span class="font-extrabold shrink-0">${['A', 'B', 'C', 'D'][idx]}.</span>
+                      <span>${escapeHTML(opt)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              ${answered ? `
+                <div class="p-3.5 rounded-2xl ${state.quizSelected === q.ans ? 'bg-emerald-50/80 border border-emerald-200' : 'bg-amber-50/80 border border-amber-200'} space-y-1.5">
+                  <div class="text-xs font-extrabold ${state.quizSelected === q.ans ? 'text-emerald-800' : 'text-amber-900'}">
+                    ${state.quizSelected === q.ans ? '✅ 答對了！' : `❌ 答錯囉！正確答案為 (${['A', 'B', 'C', 'D'][q.ans]})`}
+                  </div>
+                  <p class="text-xs text-slate-700 leading-relaxed">${escapeHTML(q.exp)}</p>
+                </div>
+                <button type="button" onclick="nextQuizQuestion()" class="w-full py-3 rounded-2xl ${primaryBg} text-white font-bold text-xs transition">
+                  ${state.quizIndex + 1 < 20 ? '下一題 →' : '查看測驗總成績'}
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      if (state.quizFinished) {
+        const wrongItems = state.quizHistory.filter(h => !h.isCorrect);
+        return `
+          <div class="animate-fade space-y-4">
+            ${modeSwitcher}
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-xs text-center space-y-2.5">
+              <div class="text-3xl">${state.quizScore >= 80 ? '👑' : '💪'}</div>
+              <h3 class="text-base font-extrabold text-slate-800">${isStudent ? '護理王者試煉結算' : '進階臨床闖關結算'}</h3>
+              <div class="text-3xl font-extrabold ${primaryText}">${state.quizScore} <span class="text-sm font-bold text-slate-400">/ 100 分</span></div>
+              <p class="text-xs text-slate-500">共答對 ${state.quizScore / 5} 題，答錯 ${wrongItems.length} 題</p>
+              <button type="button" onclick="startQuiz()" class="w-full py-3 rounded-2xl ${primaryBg} text-white font-bold text-xs transition">
+                再測一次（隨機抽取 20 題不重複）
+              </button>
+            </div>
+
+            ${wrongItems.length > 0 ? `
+              <div class="space-y-2">
+                <h4 class="text-xs font-extrabold text-slate-700 px-1">錯題快速複習（${wrongItems.length} 題）</h4>
+                ${wrongItems.map((w, i) => `
+                  <div class="bg-white rounded-2xl p-3.5 border border-rose-100 space-y-1.5">
+                    <div class="text-xs font-bold text-slate-800">${i + 1}. ${escapeHTML(w.q)}</div>
+                    <div class="text-[11px] text-rose-600">你的答案：${escapeHTML(w.userOpt)}</div>
+                    <div class="text-[11px] text-emerald-700 font-bold">正確答案：${escapeHTML(w.correctOpt)}</div>
+                    <div class="text-xs text-slate-600 bg-slate-50 p-2 rounded-xl">${escapeHTML(w.exp)}</div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      return `
+        <div class="animate-fade space-y-4">
+          ${modeSwitcher}
+          <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-xs text-center space-y-3">
+            <div class="w-14 h-14 rounded-2xl ${isStudent ? 'bg-emerald-50 text-emerald-600' : 'bg-sky-50 text-sky-600'} flex items-center justify-center mx-auto">
+              <i data-lucide="trophy" class="w-7 h-7"></i>
+            </div>
+            <h2 class="text-base font-extrabold text-slate-800">${isStudent ? '護理王者試煉（20 題實戰測驗）' : '新手區進階臨床知識闖關（20 題）'}</h2>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              ${isStudent
+                ? '每次從臨床題庫隨機抽出 20 題不重複考題，答錯即時顯示正解與詳解，累積實習實力！'
+                : '涵蓋高血鉀心電圖機轉、ABG 酸鹼判讀、CPP 計算、敗血症 Bundle 與高警訊藥物決策，每次 20 題不重複！'}
+            </p>
+            <button type="button" onclick="startQuiz()" class="w-full py-3 rounded-2xl ${primaryBg} text-white font-bold text-xs transition">
+              開始 20 題挑戰
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. CHECKLIST & OFFLINE AI FALLBACK HELPERS
+    // =========================================================================
+    function toggleChecklistItem(id) {
+      const target = state.checklist.find(c => c.id === id);
+      if (target) {
+        target.done = !target.done;
+        saveChecklist();
+        render();
+      }
+    }
+
+    function getOfflineFallbackAnswer(questionText, isStudent) {
+      const q = questionText.toLowerCase();
+      if (q.includes('點滴') || q.includes('滴完')) {
+        return '【點滴快滴完的臨床處理重點】\n1. 提早備藥：看到點滴剩約 50 mL 時就要先確認醫囑是否有下一瓶點滴並提前備好。\n2. 防止空氣進入：若已接近滴空筒底部，先關閉輸液管調節器，避免管路進氣造成空氣栓塞。\n3. 續接或拔除：有下一瓶則無菌消毒瓶口更換並重新調整滴數；若醫囑停用則備無菌乾棉球與 3M 紙膠，順向拔針並加壓止血 2～3 分鐘（抗凝血劑使用者壓 5 分鐘）。';
+      }
+      if (q.includes('血壓') || q.includes('休息')) {
+        return '【為什麼量血壓前要先休息？】\n1. 學理原因：走路、爬樓梯或情緒緊張會活化交感神經，使心跳加快、周邊血管收縮，導致收縮壓暫時升高 10～20 mmHg。\n2. 標準規範：測量前應靜坐休息 5～15 分鐘，雙腳平放不翹腳、手臂支撐與心臟同高；若剛喝咖啡、熱飲或抽菸則需間隔 30 分鐘再量，才能測得真實基礎血壓。';
+      }
+      if (q.includes('無菌')) {
+        return '【無菌技術核心原則】\n1. 環境與高度：無菌物品必須高於操作者腰部且在視線範圍內；背對無菌區或低於腰部即視為污染。\n2. 邊緣界線：無菌面四周邊緣 2.5 公分（1 吋）內視為有菌區。\n3. 防潮原則：無菌包一旦受潮，細菌會透過毛細現象穿透布巾，必須整包重新滅菌。';
+      }
+      if (q.includes('iv') || q.includes('im') || q.includes('sc')) {
+        return '【IV、IM、SC 給藥途徑比較】\n• IV（靜脈注射）：直接進入血液循環，吸收最快（100% 生體可用率），給藥前須確認回血與管路通暢。\n• IM（肌肉注射）：90 度垂直刺入肌肉層（如腹臀肌、三角肌），吸收速度僅次於 IV，注射前需回抽確認無回血。\n• SC（皮下注射）：45 度或 90 度刺入皮下組織（如胰島素、Heparin），吸收較慢且穩定，需輪替注射部位防硬塊。';
+      }
+      if (q.includes('高血鉀') || q.includes('k+')) {
+        return '【高血鉀（K+ > 6.0）緊急處置與心電圖】\n1. 心電圖變化：高尖對稱 T 波 → PR 延長 → QRS 變寬（正弦波）→ 心室顫動。\n2. 急救口訣「C BIG K Drop」：\n• 10% Calcium Gluconate：靜脈慢推穩定心肌膜電位（不降血鉀）。\n• Regular Insulin + D50W / Sodium Bicarbonate：促使鉀離子暫時移入細胞內。\n• Kayexalate 降鉀樹脂、利尿劑或緊急血液透析：真正將鉀排出體外。';
+      }
+      if (q.includes('isbar') || q.includes('交班')) {
+        return '【ISBAR 結構化交班架構】\n• I（Introduction）：我是 7A 護理師 ○○○，報告 705-2 床 ○○○ 先生。\n• S（Situation）：病人目前突發呼吸喘、SpO2 降至 88%、血壓 90/56 mmHg。\n• B（Background）：有心衰竭與高血壓病史，今日剛接受手術。\n• A（Assessment）：聽診雙肺底囉音明顯，懷疑急性肺水腫。\n• R（Recommendation）：已先給氧與半坐臥，請醫師前來床邊評估是否給予利尿劑。';
+      }
+      return isStudent
+        ? '目前網路連線不穩，暫時無法連線至雲端 AI 伺服器，請確認手機網路連線後再試一次喔！'
+        : '目前網路連線不穩，暫時無法連線至雲端 AI 伺服器，請確認手機網路連線後再試一次喔！';
+    }
+
+    // =========================================================================
+    // 9. MAIN VIEW ROUTER (render)
+    // =========================================================================
+    function render() {
+      updateChromeVisibility();
+      const main = document.getElementById('main-content');
+      if (!main) return;
+
+      if (state.screen === 'landing') {
+        main.innerHTML = renderLandingScreen();
+      } else if (state.view === 'dashboard') {
+        main.innerHTML = renderDashboard();
+      } else if (state.view === 'knowledge') {
+        main.innerHTML = state.zone === 'student' ? renderStudentKnowledge() : renderNoviceBody();
+      } else if (state.view === 'skills') {
+        main.innerHTML = state.zone === 'student' ? renderStudentSkills() : renderNoviceHealth();
+      } else if (state.view === 'ai') {
+        main.innerHTML = renderAIView();
+      } else if (state.view === 'abbr') {
+        main.innerHTML = renderAbbreviations();
+      } else if (state.view === 'quiz') {
+        main.innerHTML = renderQuizView();
+      } else if (state.view === 'tools') {
+        main.innerHTML = state.zone === 'student' ? renderChecklistAndNotes() : renderNoviceClinicalCare();
+      } else if (state.view === 'mood') {
+        main.innerHTML = renderMoodAdjustmentView();
+      } else {
+        main.innerHTML = renderDashboard();
+      }
+
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // 10. HELPER UTILITIES, CHECKLIST & NOTES, NOVICE CARE SOP
+    // =========================================================================
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function saveChecklist() {
+      localStorage.setItem('nursing_app_checklist_v3', JSON.stringify(state.checklist));
+    }
+
+    function saveNotes() {
+      localStorage.setItem('nursing_app_notes_v1', JSON.stringify(state.notes));
+    }
+
+    function saveMoodNotes() {
+      localStorage.setItem('nursing_app_student_mood_v1', JSON.stringify(state.studentMoodNotes));
+      localStorage.setItem('nursing_app_novice_mood_v1', JSON.stringify(state.noviceMoodNotes));
+    }
+
+    function resetChecklistAll() {
+      state.checklist.forEach(item => { item.done = false; });
+      saveChecklist();
+      showToast('已清除所有勾選，可重新檢核！');
+      render();
+    }
+
+    function addClinicalNote(e) {
+      e.preventDefault();
+      const titleInput = document.getElementById('note-title-input');
+      const tagSelect = document.getElementById('note-tag-select');
+      const contentInput = document.getElementById('note-content-input');
+      if (!titleInput || !contentInput) return;
+
+      const title = titleInput.value.trim();
+      const content = contentInput.value.trim();
+      const tag = tagSelect ? tagSelect.value : '臨床學習';
+      if (!title || !content) {
+        showToast('請輸入筆記標題與內容喔！');
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()}`;
+      state.notes.unshift({
+        id: 'n_' + Date.now(),
+        title,
+        tag,
+        content,
+        date: dateStr
+      });
+      saveNotes();
+      showToast('已儲存至臨床小筆記！');
+      render();
+    }
+
+    function deleteClinicalNote(id) {
+      state.notes = state.notes.filter(n => n.id !== id);
+      saveNotes();
+      showToast('已刪除該則筆記');
+      render();
+    }
+
+    function renderChecklistAndNotes() {
+      const doneCount = state.checklist.filter(c => c.done).length;
+      const totalCount = state.checklist.length;
+      const pct = Math.round((doneCount / totalCount) * 100);
+      const cats = ['服裝儀容', '隨身臨床工具', '必備基本技能檢核'];
+
+      const q = state.noteSearch.trim().toLowerCase();
+      const filteredNotes = state.notes.filter(n =>
+        !q ||
+        n.title.toLowerCase().includes(q) ||
+        n.tag.toLowerCase().includes(q) ||
+        n.content.toLowerCase().includes(q)
+      );
+
+      return `
+        <div class="animate-fade space-y-4">
+          <!-- Checklist Progress Card -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-800">實習前準備清單</h2>
+                <p class="text-[11px] text-slate-500">點擊下方各細項即可逐一打勾檢核</p>
+              </div>
+              <button type="button" onclick="resetChecklistAll()" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                全部重勾
+              </button>
+            </div>
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-emerald-700">完成進度：${doneCount} / ${totalCount} 項</span>
+              <span class="font-extrabold text-emerald-600">${pct}%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 transition-all duration-300" style="width: ${pct}%"></div>
+            </div>
+          </div>
+
+          <!-- Grouped Checklist Items -->
+          ${cats.map(cat => {
+            const items = state.checklist.filter(c => c.cat === cat);
+            return `
+              <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-2xs space-y-2">
+                <h3 class="text-xs font-extrabold text-emerald-800 pb-1 border-b border-slate-100">${cat}</h3>
+                <div class="space-y-1.5">
+                  ${items.map(item => `
+                    <div
+                      role="checkbox"
+                      aria-checked="${item.done}"
+                      tabindex="0"
+                      onclick="toggleChecklistItem('${item.id}')"
+                      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleChecklistItem('${item.id}');}"
+                      class="cursor-pointer select-none flex items-start gap-2.5 p-2.5 rounded-2xl border transition ${
+                        item.done
+                          ? 'bg-emerald-50/60 border-emerald-200/80 text-slate-400'
+                          : 'bg-slate-50/70 hover:bg-emerald-50/30 border-slate-100 text-slate-700'
+                      }"
+                    >
+                      <span class="w-5 h-5 rounded-lg border flex items-center justify-center shrink-0 mt-0.5 transition ${
+                        item.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-300'
+                      }">
+                        ${item.done ? '<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>' : ''}
+                      </span>
+                      <span class="text-xs leading-relaxed ${item.done ? 'line-through' : 'font-medium'}">${escapeHTML(item.text)}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+
+          <!-- Clinical Pocket Notebook -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800">臨床小筆記本</h3>
+              <p class="text-[11px] text-slate-500">記錄實習遇到的疑問、學姊提醒或病房常規，自動儲存於本機</p>
+            </div>
+
+            <form onsubmit="addClinicalNote(event)" class="space-y-2">
+              <div class="flex gap-1.5">
+                <input id="note-title-input" type="text" placeholder="筆記標題（如：導尿管固定位置）" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+                <select id="note-tag-select" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 text-xs text-slate-700 focus:outline-none">
+                  <option value="基護操作">基護操作</option>
+                  <option value="給藥安全">給藥安全</option>
+                  <option value="內外照護">內外照護</option>
+                  <option value="交班提醒">交班提醒</option>
+                </select>
+              </div>
+              <textarea id="note-content-input" rows="2" placeholder="寫下重點內容或回家要查的資料..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition">
+                + 新增臨床筆記
+              </button>
+            </form>
+
+            <!-- Search Notes -->
+            <input
+              type="text"
+              value="${escapeHTML(state.noteSearch)}"
+              oninput="state.noteSearch=this.value; render();"
+              placeholder="搜尋筆記關鍵字..."
+              class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"
+            />
+
+            <!-- Notes List -->
+            <div class="space-y-2">
+              ${filteredNotes.map(n => `
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0">${escapeHTML(n.tag)}</span>
+                      <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHTML(n.title)}</span>
+                    </div>
+                    <button type="button" onclick="deleteClinicalNote('${n.id}')" class="text-[11px] text-slate-400 hover:text-rose-500 shrink-0">刪除</button>
+                  </div>
+                  <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHTML(n.content)}</p>
+                  <div class="text-[10px] text-slate-400 text-right">${escapeHTML(n.date)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderNoviceClinicalCare() {
+      return `
+        <div class="animate-fade space-y-3">
+          <div class="px-1">
+            <h2 class="text-base font-extrabold text-slate-800">臨床照護標準處置 SOP</h2>
+            <p class="text-xs text-slate-500">ISBAR 交班實戰範例、敗血症黃金 1 小時、病人跌倒與急喘評估</p>
+          </div>
+
+          <div class="space-y-3">
+            ${NOVICE_CLINICAL_CARE.map(item => `
+              <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-2xs space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-xs font-extrabold text-slate-800">${escapeHTML(item.title)}</h3>
+                  <span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-700 shrink-0">${escapeHTML(item.badge)}</span>
+                </div>
+                <ol class="space-y-2">
+                  ${item.steps.map((st, idx) => `
+                    <li class="text-xs text-slate-700 leading-relaxed flex items-start gap-2">
+                      <span class="w-4 h-4 rounded-full bg-sky-600 text-white text-[10px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                      <span>${escapeHTML(st)}</span>
+                    </li>
+                  `).join('')}
+                </ol>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 11. PSYCHOLOGICAL ADJUSTMENT & MOOD NOTES VIEW
+    // =========================================================================
+    function addMoodNote(e) {
+      e.preventDefault();
+      const titleEl = document.getElementById('mood-title-input');
+      const contentEl = document.getElementById('mood-content-input');
+      if (!titleEl || !contentEl) return;
+
+      const title = titleEl.value.trim() || '今日臨床心情隨筆';
+      const content = contentEl.value.trim();
+      if (!content) {
+        showToast('請寫下一點心情內容再儲存喔！');
+        return;
+      }
+
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const newEntry = {
+        id: 'm_' + Date.now(),
+        date: dateStr,
+        mood: state.selectedMoodTag,
+        title,
+        content
+      };
+
+      if (state.zone === 'student') {
+        state.studentMoodNotes.unshift(newEntry);
+      } else {
+        state.noviceMoodNotes.unshift(newEntry);
+      }
+      saveMoodNotes();
+      showToast('已記錄你的心情筆記 🌿');
+      render();
+    }
+
+    function deleteMoodNote(id) {
+      if (state.zone === 'student') {
+        state.studentMoodNotes = state.studentMoodNotes.filter(m => m.id !== id);
+      } else {
+        state.noviceMoodNotes = state.noviceMoodNotes.filter(m => m.id !== id);
+      }
+      saveMoodNotes();
+      showToast('已刪除該則心情筆記');
+      render();
+    }
+
+    function renderMoodAdjustmentView() {
+      const isStudent = state.zone === 'student';
+      const moodTags = ['有點緊張', '充滿成就感', '努力適應中', '需要深呼吸', '感謝學姊幫忙'];
+      const notesList = isStudent ? state.studentMoodNotes : state.noviceMoodNotes;
+
+      const guidance = isStudent ? {
+        title: '護生實習心理調適指南',
+        sub: '從課本走向臨床的第一步，緊張是負責任的表現',
+        cards: [
+          { h: '1. 接納「新手的不熟練」', p: '實習生本來就還在學習階段，技術動作慢一點、流程需要想一下都很正常。把每一次被老師或學姊提醒，當成「幫病人多一層把關」的成長養分。' },
+          { h: '2. 睡前 10 分鐘微複習與斷線儀式', p: '回家花 10 分鐘整理今天學到的 1 個新縮寫或技術重點就好，之後就讓大腦下班休息，充足睡眠才能維持隔天臨床專注力。' },
+          { h: '3. 善用同儕支持與傾訴', p: '實習組員是最懂你處境的戰友，每天下班互相分享一件「今天做得很棒的小事」，累積正向自我效能感。' }
+        ]
+      } : {
+        title: '新進護理師職場心理調適',
+        sub: '度過現實震撼期（Reality Shock），建立屬於自己的臨床節奏',
+        cards: [
+          { h: '1. 拆解大目標，專注「每 2 小時」', p: '獨立顧多床病人時容易感到喘不過氣，試著把一個班拆成每 2 小時小區段（給藥→評估→紀錄），完成一項就給自己一點肯定。' },
+          { h: '2. 不懂就問是最安全的專業態度', p: '遇到不確定的醫囑或高警訊藥物，主動向學姊或醫師確認永遠比硬著頭皮做更安全，這也是成熟護理師的核心特質。' },
+          { h: '3. 輪班作息與情緒自我覺察', p: '白班、小夜、大夜切換時注意遮光睡眠與水分補充；若出現持續失眠或情緒耗竭，記得向單位導師或醫院員工關懷中心尋求支持。' }
+        ]
+      };
+
+      const accentBg = isStudent ? 'from-emerald-600 to-teal-600' : 'from-sky-600 to-blue-600';
+      const btnBg = isStudent ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-sky-600 hover:bg-sky-700';
+
+      return `
+        <div class="animate-fade space-y-3.5">
+          <div class="bg-gradient-to-r ${accentBg} rounded-3xl p-4 text-white shadow-xs">
+            <h2 class="text-base font-extrabold">${guidance.title}</h2>
+            <p class="text-[11px] text-white/90 mt-1">${guidance.sub}</p>
+          </div>
+
+          <div class="space-y-2">
+            ${guidance.cards.map(c => `
+              <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-2xs space-y-1">
+                <div class="text-xs font-extrabold text-slate-800">${c.h}</div>
+                <p class="text-xs text-slate-600 leading-relaxed">${c.p}</p>
+              </div>
+            `).join('')}
+          </div>
+
+          <!-- Mood Diary Form -->
+          <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-xs space-y-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800">今日心情隨筆</h3>
+              <p class="text-[11px] text-slate-500">選擇現在的心情標籤，寫下今天的感受或給自己的一句話</p>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              ${moodTags.map(tag => `
+                <button type="button" onclick="state.selectedMoodTag='${tag}'; render();" class="text-[11px] font-bold px-2.5 py-1 rounded-full border transition ${
+                  state.selectedMoodTag === tag
+                    ? (isStudent ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-sky-600 border-sky-600 text-white')
+                    : 'bg-slate-50 border-slate-200 text-slate-600'
+                }">
+                  ${tag}
+                </button>
+              `).join('')}
+            </div>
+
+            <form onsubmit="addMoodNote(event)" class="space-y-2">
+              <input id="mood-title-input" type="text" placeholder="標題（選填，如：今天第一次獨立抽血成功！）" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+              <textarea id="mood-content-input" rows="3" placeholder="寫下今天的心情、遇到的挑戰或值得鼓勵自己的地方..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-emerald-500"></textarea>
+              <button type="submit" class="w-full py-2.5 rounded-xl ${btnBg} text-white font-bold text-xs transition">
+                儲存心情筆記
+              </button>
+            </form>
+
+            <div class="space-y-2 pt-1">
+              ${notesList.map(m => `
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isStudent ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800'} shrink-0">${escapeHTML(m.mood)}</span>
+                      <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHTML(m.title)}</span>
+                    </div>
+                    <button type="button" onclick="deleteMoodNote('${m.id}')" class="text-[11px] text-slate-400 hover:text-rose-500 shrink-0">刪除</button>
+                  </div>
+                  <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${escapeHTML(m.content)}</p>
+                  <div class="text-[10px] text-slate-400 text-right">${escapeHTML(m.date)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 12. ZERO-KEY CLOUD AI ASSISTANT & DICTIONARY LOOKUP (POLLINATIONS AI)
+    // =========================================================================
+    async function callFreeCloudAI(messages, expectJson = false) {
+      const seed = Math.floor(Math.random() * 100000);
+      const lastUserMsg = [...messages].reverse().find(m => m.role === 'user')?.content || '';
+
+      // Primary: Pollinations OpenAI-compatible POST endpoint (supports multi-turn & system prompts without API key)
+      try {
+        const res = await fetch('https://text.pollinations.ai/openai', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            model: 'openai',
+            messages: messages,
+            seed: seed,
+            jsonMode: expectJson
+          })
+        });
+        if (res.ok) {
+          const data = await res.json();
+          const content = data?.choices?.[0]?.message?.content;
+          if (content && content.trim()) {
+            return content.trim();
+          }
+        }
+      } catch (e) {
+        // Fallback to GET endpoint below
+      }
+
+      // Secondary Fallback: Pollinations direct GET endpoint
+      const sysMsg = messages.find(m => m.role === 'system')?.content || '';
+      const combinedPrompt = sysMsg ? `${sysMsg}\n\n問題：${lastUserMsg}` : lastUserMsg;
+      const getUrl = `https://text.pollinations.ai/${encodeURIComponent(combinedPrompt)}?model=openai&seed=${seed}`;
+      const resGet = await fetch(getUrl);
+      if (!resGet.ok) {
+        throw new Error(`HTTP ${resGet.status}`);
+      }
+      const text = await resGet.text();
+      if (!text || !text.trim()) {
+        throw new Error('Empty AI response');
+      }
+      return text.trim();
+    }
+
+    function extractJsonFromText(rawText) {
+      const cleaned = rawText.replace(/```json/gi, '').replace(/```/g, '').trim();
+      const start = cleaned.indexOf('{');
+      const end = cleaned.lastIndexOf('}');
+      if (start !== -1 && end !== -1 && end >= start) {
+        return JSON.parse(cleaned.slice(start, end + 1));
+      }
+      return JSON.parse(cleaned);
+    }
+
+    async function lookupAbbrViaAI(overrideQuery) {
+      const queryText = (overrideQuery !== undefined ? overrideQuery : state.abbrSearch).trim();
+      if (!queryText) {
+        showToast('請先輸入要查詢的英文縮寫或中文喔！');
+        return;
+      }
+
+      state.abbrAiLoading = true;
+      state.abbrAiResult = null;
+      renderAbbrResultsOnly();
+
+      try {
+        const messages = [
+          {
+            role: 'system',
+            content: '你是台灣臨床醫學與護理詞典專家，請嚴格只回傳純 JSON 字串，不要輸出任何額外說明文字。'
+          },
+          {
+            role: 'user',
+            content: `請查證臨床醫學與護理英文縮寫或醫護用語：「${queryText}」。
+請嚴格以 JSON 格式回傳：
+- 若為真實臨床醫學縮寫或醫護用語，回傳：{"status":"found","item":{"code":"標準英文縮寫（大寫）","full":"英文全名","zh":"台灣臨床繁體中文意思","cat":"AI查詢縮寫","tip":"臨床應用與護理注意事項（60字內）"}}
+- 若使用者拼錯字但可推測正確縮寫，回傳：{"status":"typo","message":"拼寫可能有誤","suggestion":"正確英文縮寫"}
+- 若非真實臨床醫學縮寫或亂碼，回傳：{"status":"invalid","message":"查無此臨床英文縮寫，請確認拼字是否正確"}`
+          }
+        ];
+
+        const rawText = await callFreeCloudAI(messages, true);
+        const parsed = extractJsonFromText(rawText);
+        state.abbrAiResult = parsed;
+      } catch (e) {
+        state.abbrAiResult = {
+          status: 'invalid',
+          message: '目前雲端醫學詞典連線忙碌中，請稍後再試一次喔！'
+        };
+      } finally {
+        state.abbrAiLoading = false;
+        renderAbbrResultsOnly();
+      }
+    }
+
+    async function lookupDiseaseViaAI(overrideQuery) {
+      const queryText = (overrideQuery !== undefined ? overrideQuery : state.diseaseSearch).trim();
+      if (!queryText) {
+        showToast('請先輸入要查詢的疾病中英文名稱喔！');
+        return;
+      }
+
+      state.diseaseAiLoading = true;
+      state.diseaseAiResult = null;
+      renderDiseaseResultsOnly();
+
+      try {
+        const messages = [
+          {
+            role: 'system',
+            content: '你是台灣臨床醫學與護理疾病百科專家，請嚴格只回傳純 JSON 字串，不要輸出任何額外說明文字。'
+          },
+          {
+            role: 'user',
+            content: `請查證醫學疾病名稱：「${queryText}」。
+請嚴格以 JSON 格式回傳：
+- 若為真實醫學疾病，回傳：{"status":"found","item":{"en":"標準英文疾病全名","abbr":"常見縮寫（無則填無）","zh":"台灣臨床繁體中文病名","cat":"AI查詢疾病","tip":"臨床核心症狀與護理照護重點（60字內）"}}
+- 若使用者中文或英文拼錯字但可推測疾病，回傳：{"status":"typo","message":"中英文拼寫可能有誤","suggestion":"正確病名或英文拼法"}
+- 若非真實疾病或亂碼，回傳：{"status":"invalid","message":"查無此疾病名稱，請確認中文或英文拼字是否正確"}`
+          }
+        ];
+
+        const rawText = await callFreeCloudAI(messages, true);
+        const parsed = extractJsonFromText(rawText);
+        state.diseaseAiResult = parsed;
+      } catch (e) {
+        state.diseaseAiResult = {
+          status: 'invalid',
+          message: '目前雲端醫學資料庫連線忙碌中，請稍後再試一次喔！'
+        };
+      } finally {
+        state.diseaseAiLoading = false;
+        renderDiseaseResultsOnly();
+      }
+    }
+
+    function handleAISubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('ai-chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text || state.aiLoading) return;
+      input.value = '';
+      sendAIMessage(text);
+    }
+
+    async function sendAIMessage(questionText) {
+      const isStudent = state.zone === 'student';
+      const msgList = isStudent ? state.aiMessagesStudent : state.aiMessagesNovice;
+      msgList.push({ role: 'user', text: questionText });
+      state.aiLoading = true;
+      render();
+
+      const chatContainer = document.getElementById('ai-chat-scroll');
+      if (chatContainer) chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      const systemInstructionText = isStudent
+        ? '你是台灣護理科系的「AI 護理實習指導老師」，親切專業且有條理。請一律使用台灣繁體中文，依據台灣臨床護理標準（三讀五對、無菌原則、基本護理學與內外產兒精社學理）回答護生問題，善用條列式說明「學理原因」與「臨床操作步驟/注意事項」，語氣溫暖鼓勵。'
+        : '你是台灣醫院資深的「臨床護理學姊／專科護理師顧問」，專精重症評估、ISBAR 交班、高警訊藥物（PINCH）、危急檢驗值（ABG、電解質）與急症標準處置 SOP。請一律使用台灣繁體中文，給出精準、結構化、可直接應用於臨床交班與床邊評估的專業建議。';
+
+      const apiMessages = [
+        { role: 'system', content: systemInstructionText },
+        ...msgList.slice(-8).map(m => ({
+          role: m.role === 'user' ? 'user' : 'assistant',
+          content: m.text
+        }))
+      ];
+
+      try {
+        const replyText = await callFreeCloudAI(apiMessages, false);
+        if (replyText) {
+          msgList.push({ role: 'ai', text: replyText });
+        } else {
+          msgList.push({ role: 'ai', text: getOfflineFallbackAnswer(questionText, isStudent) });
+        }
+      } catch (err) {
+        msgList.push({ role: 'ai', text: getOfflineFallbackAnswer(questionText, isStudent) });
+      } finally {
+        state.aiLoading = false;
+        render();
+        const box = document.getElementById('ai-chat-scroll');
+        if (box) box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function renderAIView() {
+      const isStudent = state.zone === 'student';
+      const msgList = isStudent ? state.aiMessagesStudent : state.aiMessagesNovice;
+      const quickPrompts = isStudent
+        ? [
+            '點滴快滴完時應該注意什麼？',
+            '為什麼量血壓前要先休息？',
+            '什麼是無菌技術？',
+            'IV、IM、SC 有什麼差別？'
+          ]
+        : [
+            '高血鉀 K+ 6.5 的心電圖與急救處置？',
+            '請給我一個急性胸痛 ISBAR 交班範例',
+            '發生針扎事件當下該怎麼處理？',
+            '敗血症黃金 1 小時 Bundle 重點'
+          ];
+
+      const headerGrad = isStudent ? 'from-emerald-600 to-teal-600' : 'from-sky-600 to-blue-600';
+      const userBubbleBg = isStudent ? 'bg-emerald-600 text-white' : 'bg-sky-600 text-white';
+      const sendBtnBg = isStudent ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-sky-600 hover:bg-sky-700';
+
+      return `
+        <div class="animate-fade flex flex-col h-full space-y-2.5">
+          <!-- AI Header Card -->
+          <div class="bg-gradient-to-r ${headerGrad} rounded-3xl p-3.5 text-white shadow-xs flex items-center justify-between gap-2 shrink-0">
+            <div>
+              <div class="text-[10px] font-bold text-white/85">✨ 免費免金鑰雲端 AI 臨床引擎・開啟即用</div>
+              <h2 class="text-sm font-extrabold">${isStudent ? 'AI 護理實習小幫手 🩺' : 'AI 臨床學姊顧問 🌱'}</h2>
+            </div>
+            <span class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-white/20 text-white shrink-0">
+              ● 已連線
+            </span>
+          </div>
+
+          <!-- Quick Prompts -->
+          <div class="flex gap-1.5 overflow-x-auto pb-1 shrink-0">
+            ${quickPrompts.map(qp => `
+              <button type="button" onclick="sendAIMessage('${escapeHTML(qp)}')" class="shrink-0 text-[11px] font-semibold px-3 py-1.5 rounded-full bg-white border border-slate-200 text-slate-700 hover:border-emerald-400 transition">
+                ${escapeHTML(qp)}
+              </button>
+            `).join('')}
+          </div>
+
+          <!-- Chat History -->
+          <div id="ai-chat-scroll" class="flex-1 overflow-y-auto space-y-2.5 pr-0.5 min-h-[260px]">
+            ${msgList.map(m => `
+              <div class="flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}">
+                <div class="max-w-[86%] rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed whitespace-pre-line shadow-2xs ${
+                  m.role === 'user'
+                    ? `${userBubbleBg} rounded-br-sm`
+                    : 'bg-white border border-slate-100 text-slate-700 rounded-bl-sm'
+                }">
+                  ${escapeHTML(m.text)}
+                </div>
+              </div>
+            `).join('')}
+
+            ${state.aiLoading ? `
+              <div class="flex justify-start">
+                <div class="bg-white border border-slate-100 rounded-2xl rounded-bl-sm px-3.5 py-2.5 text-xs text-slate-500 flex items-center gap-2">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500 animate-bounce"></span>
+                  <span>AI 正在查閱臨床資料庫並整理重點...</span>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <!-- Input Bar -->
+          <form onsubmit="handleAISubmit(event)" class="flex gap-1.5 pt-1 shrink-0">
+            <input
+              id="ai-chat-input"
+              type="text"
+              placeholder="輸入你想問的護理問題..."
+              class="flex-1 bg-white border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500"
+            />
+            <button type="submit" ${state.aiLoading ? 'disabled' : ''} class="px-4 py-2.5 rounded-2xl ${sendBtnBg} text-white text-xs font-bold shrink-0 transition disabled:opacity-50">
+              送出
+            </button>
+          </form>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 13. INITIALIZE APPLICATION ON WINDOW LOAD
+    // =========================================================================
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+</html>
